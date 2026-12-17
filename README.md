@@ -2,6 +2,8 @@
 
 **ZENITH '26 · BFSI-02 · Intelligent Life Insurance Needs Finder & Digital Advisory Platform**
 
+> Picking this up on a new machine or in a new Claude session? Start with [HANDOFF.md](HANDOFF.md).
+
 revo turns the life insurance form into a four-step story:
 
 1. **Your Life Story.** One question per screen: age, income, family, loans, existing cover, goals and budget. A quick-test bar loads real dataset profiles in one click.
