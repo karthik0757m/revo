@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+state/
+.playwright-mcp/
+agentdb.db*
+.claude-flow/
+.claude/
+*.log
+.swarm/

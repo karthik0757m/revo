@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saffron Shield · Life cover that starts with your story</title>
+<link rel="icon" href="/static/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/app.css">
+<script src="/static/vendor/chart.umd.min.js" defer></script>
+<script src="/static/js/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="rail" aria-label="Journey">
+  <img class="rail-logo" src="/static/logo.png" alt="Saffron Shield">
+  <button class="rail-btn" data-go="0" aria-label="Your life story" title="Your life story">
+    <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/></svg></button>
+  <button class="rail-btn" data-go="1" aria-label="Your protection shield" title="Your protection shield">
+    <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/></svg></button>
+  <button class="rail-btn" data-go="2" aria-label="Plan sandbox" title="Plan sandbox">
+    <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"/></svg></button>
+  <button class="rail-btn" data-go="3" aria-label="Expert lounge" title="Expert lounge">
+    <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/></svg></button>
+</nav>
+
+<header class="top">
+  <ol class="stepper" aria-label="Progress">
+    <li data-step="0"><span>1</span> Your Life Story</li>
+    <li data-step="1"><span>2</span> Your Protection Shield</li>
+    <li data-step="2"><span>3</span> Plan Sandbox</li>
+    <li data-step="3"><span>4</span> Expert Lounge</li>
+  </ol>
+  <button id="theme" class="icon-btn" aria-label="Switch dark mode" title="Dark mode">
+    <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></svg></button>
+</header>
+
+<main id="main" tabindex="-1"></main>
+
+<footer class="disclaimer">
+  Saffron Bank, Saffron Life and every product, price, rider, fund and advisor here are fictional, made for the ZENITH '26 hackathon.
+  Nothing on this page is a real quote or financial advice. Premiums exclude taxes.
+</footer>
+
+<div id="tip" role="tooltip" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
