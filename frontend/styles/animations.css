@@ -1,0 +1,135 @@
+/* Saffron Shield motion. Reads every value from tokens.css.
+   Only transform and opacity animate; colours transition separately on the ease curve. */
+
+/* ---------- spring buttons ---------- */
+/* Lift overshoots slightly on the spring, press settles fast on the ease curve. */
+.spring {
+  transition:
+    transform 260ms var(--spring),
+    background-color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-fast) var(--ease);
+  will-change: transform;
+}
+@media (hover: hover) {
+  .spring:hover:not(:disabled) { transform: translateY(var(--lift)); }
+}
+.spring:active:not(:disabled) {
+  transform: translateY(0) scale(var(--press));
+  transition-duration: 90ms, var(--dur-fast), var(--dur-fast), var(--dur-fast), var(--dur-fast);
+  transition-timing-function: var(--ease);
+}
+
+/* Magnetic: JS sets the `translate` property (it composes with .spring's transform); the spring brings it home. */
+.magnetic {
+  transition:
+    translate 420ms var(--spring),
+    transform 260ms var(--spring),
+    background-color var(--dur-fast) var(--ease);
+}
+
+/* ---------- skeleton shimmer (pure CSS) ---------- */
+/* Use only while real content loads: <div class="skeleton-shimmer" aria-hidden="true">,
+   with aria-busy="true" on the region it stands in for. */
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: var(--skeleton-base);
+  border-radius: var(--radius-sm);
+  color: transparent;
+  user-select: none;
+  pointer-events: none;
+}
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent 0%, var(--skeleton-shine) 50%, transparent 100%);
+  animation: shimmer var(--dur-shimmer) var(--ease) infinite;
+}
+@keyframes shimmer {
+  to { transform: translateX(100%); }
+}
+.skeleton-line { height: 12px; border-radius: var(--radius-xs); }
+.skeleton-line + .skeleton-line { margin-top: var(--space-2); }
+.skeleton-figure { height: 56px; width: 40%; border-radius: var(--radius-sm); }
+.skeleton-card { height: 160px; border-radius: var(--radius-md); }
+
+/* ---------- entrance: one per screen, short stagger ---------- */
+/* Set --i on up to six children for a 50ms stagger. */
+.enter {
+  animation: rise var(--dur-slow) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(var(--rise)); }
+}
+
+/* ---------- View Transitions ---------- */
+/* Page-level: steps cross-fade and rise slightly. */
+::view-transition-old(root) { animation: vt-out var(--dur-med) var(--ease) both; }
+::view-transition-new(root) { animation: vt-in var(--dur-slow) var(--ease) both; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(calc(var(--rise) * -0.5)); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(var(--rise)); } }
+
+/* Morph classes: give one element per screen a name and it morphs in place between states.
+   Names must be unique on the page at the moment of the transition. */
+.vt-step-pill { view-transition-name: step-pill; }   /* active stepper pill slides between steps */
+.vt-figure    { view-transition-name: hero-figure; }  /* the gap number <-> plan total */
+.vt-heading   { view-transition-name: page-heading; } /* page title morphs between steps */
+.vt-price     { view-transition-name: price-panel; }  /* sandbox price card */
+.vt-rail      { view-transition-name: rail; }         /* keep the rail still during page fades */
+
+::view-transition-group(step-pill),
+::view-transition-group(hero-figure),
+::view-transition-group(page-heading),
+::view-transition-group(price-panel) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease);
+}
+/* Morphing text: keep both snapshots at full size so the cross-fade doesn't stretch glyphs. */
+::view-transition-old(hero-figure), ::view-transition-new(hero-figure),
+::view-transition-old(page-heading), ::view-transition-new(page-heading) {
+  height: 100%;
+  object-fit: none;
+  object-position: left center;
+}
+::view-transition-old(rail), ::view-transition-new(rail) { animation: none; }
+
+/* Theme switch: a plain cross-fade, no reveal effect. */
+.vt-theme::view-transition-old(root),
+.vt-theme::view-transition-new(root) { animation-duration: var(--dur-med); }
+.vt-theme::view-transition-old(root) { animation-name: vt-fade-out; transform: none; }
+.vt-theme::view-transition-new(root) { animation-name: vt-fade-in; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+
+/* ---------- band-edge celebration ---------- */
+/* One emerald ring pulse on the pill and a burst of sparks; runs once per landing on an edge. */
+.savings-pill.celebrate { animation: pill-pop 520ms var(--spring) both; }
+.savings-pill.celebrate::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--emerald) 55%, transparent);
+  animation: pill-ring 900ms var(--ease) 2 both;
+}
+.savings-pill.celebrate .sparks i {
+  animation: spark 760ms var(--ease) var(--d) both;
+}
+@keyframes pill-pop { from { transform: scale(0.94); } }
+@keyframes pill-ring { to { box-shadow: 0 0 0 12px color-mix(in srgb, var(--emerald) 0%, transparent); } }
+@keyframes spark {
+  0%   { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-64px) scale(0.4); }
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .magnetic { translate: none !important; }
+  .spring, .spring:hover, .spring:active { transform: none; transition-property: background-color, border-color, color; }
+  .skeleton-shimmer::after { animation: none; opacity: 0; }
+  .enter { animation: none; }
+  .savings-pill.celebrate, .savings-pill.celebrate::after, .savings-pill.celebrate .sparks i { animation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

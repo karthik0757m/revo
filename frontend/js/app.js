@@ -62,28 +62,81 @@ const S = {
   step: 0, q: 0, person: BLANK(), quick: [], products: null, assumptions: null,
   method: "net_needs", toggles: { count_employer: true, include_retirement: false }, overrides: {},
   needs: null, rec: null, sel: null, sbx: null, quote: null, compare: [], ulip: null,
-  advisors: [], adv: null, slots: null, day: null, slot: null, mode: null, booking: null, reached: 0,
+  advisors: [], adv: null, slots: null, day: null, slot: null, mode: null, booking: null, reached: 0, landing: true,
 };
 
 /* ---------- navigation ---------- */
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function transition(update, cls) {
+  if (!document.startViewTransition || reduceMotion.matches) return update();
+  if (cls) document.documentElement.classList.add(cls);
+  const t = document.startViewTransition(update);
+  if (cls) t.finished.finally(() => document.documentElement.classList.remove(cls));
+  return t.updateCallbackDone;
+}
 function go(step) {
   if (step > S.reached) return;
-  S.step = step; render(); main.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: "smooth" });
+  transition(() => { S.landing = false; S.step = step; render(); });
+  main.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
 }
 function chrome() {
-  $$(".stepper li").forEach((li, i) => { li.className = i === S.step ? "now" : i < S.reached || (i <= S.reached && i !== S.step && i < S.step) ? "done" : ""; });
+  $$(".stepper li").forEach((li, i) => { li.className = i === S.step ? "now vt-step-pill" : i < S.reached || (i <= S.reached && i !== S.step && i < S.step) ? "done" : ""; });
   $$(".rail-btn").forEach((b) => { const i = +b.dataset.go; b.disabled = i > S.reached; i === S.step ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"); });
 }
 $$(".rail-btn").forEach((b) => b.addEventListener("click", () => go(+b.dataset.go)));
-$("#theme").addEventListener("click", () => {
+$("#theme").addEventListener("click", () => transition(() => {
   const d = document.documentElement; d.dataset.theme = d.dataset.theme === "dark" ? "light" : "dark";
   localStorage.setItem("theme", d.dataset.theme); render();
-});
-if (localStorage.getItem("theme")) document.documentElement.dataset.theme = localStorage.getItem("theme");
+}, "vt-theme"));
+document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 
+let disposeHero = null;
 function render() {
+  disposeHero?.(); disposeHero = null;
   chrome();
-  [renderStory, renderShield, renderSandbox, renderLounge][S.step]();
+  if (S.landing) return renderLanding();
+  return [renderStory, renderShield, renderSandbox, renderLounge][S.step]();
+}
+
+/* ---------- landing ---------- */
+function renderLanding() {
+  main.innerHTML = `<section class="wide hero">
+    <div class="hero-copy">
+      <h1>How much life cover does your family need?</h1>
+      <p class="muted">Tell us about your family, loans and goals. We work out the gap, price plans that fit your budget,
+        and book a Saffron Life advisor who speaks your language.</p>
+      <div class="hero-actions">
+        <button type="button" class="btn spring magnetic" id="start">Calculate my cover</button>
+        <button type="button" class="btn link" id="sample">Try a sample family</button>
+      </div>
+    </div>
+    <div class="hero-shield" aria-hidden="true">
+      <svg class="hero-fallback" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/></svg>
+    </div></section>`;
+  $("#start").addEventListener("click", () => go(0));
+  $("#sample").addEventListener("click", () => loadProfile("CUSTOM-ARJUN").catch((e) => toast(e.message)));
+  const host = $(".hero-shield");
+  import("/static/js/hero-shield.js").then(({ mountHeroShield, magnetic }) => {
+    if (!host.isConnected) return; // user already moved on
+    const a = mountHeroShield(host), b = magnetic($("#start"));
+    disposeHero = () => { a(); b(); };
+  }).catch(() => {}); // the SVG fallback stays
+}
+// steps also re-render on their own when data arrives, so re-tag after every render
+new MutationObserver(() => morphNames()).observe(main, { childList: true });
+// one heading and one key figure per screen carry a view-transition name, so they morph between steps
+function morphNames() {
+  $$(".vt-heading, .vt-figure").forEach((el) => el.classList.remove("vt-heading", "vt-figure"));
+  $("main h1")?.classList.add("vt-heading");
+  $("main .headline-num, main .card .big-price")?.classList.add("vt-figure");
+}
+
+function skeleton(label, cards) {
+  return `<section class="wide card skeleton-stack" aria-busy="true" aria-label="${label}">
+    <div class="skeleton-shimmer skeleton-line" style="width:32%;height:28px"></div>
+    <div class="skeleton-shimmer skeleton-line" style="width:56%"></div>
+    <div class="skeleton-row">${Array.from({ length: cards }, () => `<div class="skeleton-shimmer skeleton-card" aria-hidden="true"></div>`).join("")}</div>
+    <span class="muted small">${label}…</span></section>`;
 }
 
 /* ---------- path helpers for form binding ---------- */
@@ -188,8 +241,8 @@ const QUESTIONS = [
       <div class="field"><label for="gt${i}">Goal</label><select id="gt${i}" data-goal="${i}" data-f="goal_type">${GOAL_TYPES.map(([v, l]) => `<option value="${v}" ${g.goal_type === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
       <div class="field"><label for="ga${i}">Cost today</label><div class="money"><input id="ga${i}" type="number" min="0" step="50000" data-goal="${i}" data-f="target_amount_today_inr" value="${g.target_amount_today_inr}"></div></div>
       <div class="field"><label for="gy${i}">Needed in year</label><input id="gy${i}" type="number" min="2026" max="2080" data-goal="${i}" data-f="target_year" value="${g.target_year}"></div>
-      <div class="field"><label>&nbsp;</label><button type="button" class="btn ghost" data-rm="${i}">Remove</button></div></div>`).join("")}
-      <button type="button" class="btn ghost" id="addgoal">Add a goal</button></div>`,
+      <div class="field"><label>&nbsp;</label><button type="button" class="btn ghost spring" data-rm="${i}">Remove</button></div></div>`).join("")}
+      <button type="button" class="btn ghost spring" id="addgoal">Add a goal</button></div>`,
     after: (root) => {
       $$("[data-goal]", root).forEach((el) => el.addEventListener("input", () => {
         const g = S.person.goals[+el.dataset.goal]; g[el.dataset.f] = el.dataset.f === "goal_type" ? el.value : Number(el.value) || 0;
@@ -232,10 +285,10 @@ function renderStory() {
   main.innerHTML = `${quickBar()}<section class="narrow">
     ${S.person.custom_note ? `<p class="alert-warn small">${esc(S.person.custom_note)}</p>` : ""}
     <div class="card"><p class="q-count">Question ${S.q + 1} of ${QUESTIONS.length}</p>
-    <div class="q-progress" aria-hidden="true"><i style="width:${pct}%"></i></div>
+    <div class="q-progress" aria-hidden="true"><i style="transform:scaleX(${pct / 100})"></i></div>
     <h1>${q.t()}</h1><p class="muted">${q.s}</p>${q.body()}
-    <div class="nav-row"><button type="button" class="btn ghost" id="back" ${S.q === 0 ? "disabled" : ""}>Back</button>
-    <button type="button" class="btn" id="next">${S.q === QUESTIONS.length - 1 ? "Show my protection shield" : "Next"}</button></div>
+    <div class="nav-row"><button type="button" class="btn ghost spring" id="back" ${S.q === 0 ? "disabled" : ""}>Back</button>
+    <button type="button" class="btn spring" id="next">${S.q === QUESTIONS.length - 1 ? "Show my protection shield" : "Next"}</button></div>
     <p class="err" id="err"></p></div></section>`;
   bind(main); q.after && q.after(main);
   $$(".chip", main).forEach((c) => c.addEventListener("click", () => loadProfile(c.dataset.pid).catch((e) => toast(e.message))));
@@ -287,8 +340,8 @@ function renderShield() {
       <div style="flex:${Math.max(scale - n.assets - n.existing_cover - n.gap, 0) / scale}"></div></div>
     <div class="legend"><span><i style="background:#6EE7B7"></i>Savings ${short(n.assets)}</span><span><i style="background:var(--emerald)"></i>Existing cover ${short(n.existing_cover)}</span>
       <span><i style="background:var(--saffron)"></i>Gap ${short(n.gap)}</span></div>
-    <div class="row" style="margin-top:22px"><button type="button" class="btn" id="toplans">${n.well_covered ? "Explore plans anyway" : "Find plans that close this gap"}</button>
-      <button type="button" class="btn ghost" id="edit">Change my answers</button></div>
+    <div class="row" style="margin-top:22px"><button type="button" class="btn spring" id="toplans">${n.well_covered ? "Explore plans anyway" : "Find plans that close this gap"}</button>
+      <button type="button" class="btn ghost spring" id="edit">Change my answers</button></div>
   </div>
 
   <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
@@ -339,20 +392,14 @@ async function loadRec() {
 function others() {
   return S.rec.basket.filter((b) => b.product_id !== S.sbx.product_id).map((b) => ({ product_id: b.product_id, sum_assured: b.sum_assured }));
 }
-async function requote() {
-  const b = S.sbx;
-  try {
-    S.quote = await api("/api/quote", { person: S.person, product_id: b.product_id, sum_assured: b.sum_assured, term: b.term, option: b.option, mode: b.mode,
-      riders: b.riders, other_items: others(), budget: b.budgetMode ? b.budget : null });
-    if (b.budgetMode) b.sum_assured = S.quote.sum_assured;
-    S.quoteErr = null;
-  } catch (e) { S.quoteErr = e.message; }
-}
-
 function renderSandbox() {
   if (!S.needs) return go(0);
-  if (!S.products) { api("/api/products").then((p) => { S.products = p; renderSandbox(); }); return; }
-  if (!S.rec) { main.innerHTML = `<p class="narrow muted">Matching plans to your story…</p>`; loadRec().then(renderSandbox).catch((e) => toast(e.message)); return; }
+  if (!S.products) {
+    main.innerHTML = skeleton("Matching plans to your story", 2);
+    api("/api/products").then((p) => { S.products = p; renderSandbox(); }).catch((e) => toast(e.message));
+    return;
+  }
+  if (!S.rec) { main.innerHTML = skeleton("Matching plans to your story", 2); loadRec().then(renderSandbox).catch((e) => toast(e.message)); return; }
   const r = S.rec, b = S.sbx, q = S.quote;
   const basketTotal = r.basket_total_instalment || 0;
   main.innerHTML = `<section class="wide stack">
@@ -373,57 +420,8 @@ function renderSandbox() {
     ${b ? sandboxBlock(b, q) : ""}
     ${S.compare.length ? compareBlock() : ""}
     ${ulipEligible().length ? ulipBlock() : ""}
-    <div class="row"><button type="button" class="btn" id="tolounge">Talk it through with an advisor</button></div></section>`;
+    <div class="row"><button type="button" class="btn spring" id="tolounge">Talk it through with an advisor</button></div></section>`;
   wireSandbox();
-}
-
-function sandboxBlock(b, q) {
-  const p = prodById(b.product_id);
-  const opts = q?.options || [];
-  const optionList = [...new Set(opts.map((o) => o[1]))];
-  const terms = opts.filter((o) => o[1] === b.option).map((o) => o[0]);
-  const eligibleTerm = S.rec.eligible.filter((e) => e.product_type !== "ULIP");
-  const riders = (p.riders_allowed || []).map(riderById).filter(Boolean);
-  return `<div class="sandbox">
-    <div class="card stack"><div class="row spread"><h2>Plan sandbox</h2>
-      <select id="sb-prod" aria-label="Plan" style="width:auto">${eligibleTerm.map((e) => `<option value="${e.product_id}" ${e.product_id === b.product_id ? "selected" : ""}>${esc(e.product_name)}</option>`).join("")}</select></div>
-      <p class="muted small" style="margin:0">${esc(p.plain_language_summary)}</p>
-      <div class="row"><label class="switch"><input type="checkbox" id="sb-budget" ${b.budgetMode ? "checked" : ""}> Start from my budget</label></div>
-      ${b.budgetMode
-        ? `<div class="field"><label for="sb-bud">What's the most cover I can get for…</label><div class="money"><input id="sb-bud" type="number" min="100" step="100" value="${b.budget}"></div><span class="hint">per ${MODE_WORD[b.mode]}</span></div>`
-        : `<div class="field"><label for="sb-sa">${j("Cover", "Sum assured")}: <strong>${short(b.sum_assured)}</strong></label>
-          <input id="sb-sa" type="range" min="${q?.min_sa ?? p.min_sum_assured_inr}" max="${q?.max_sa ?? p.max_sum_assured_inr}" step="${p.sum_assured_step_inr}" value="${b.sum_assured}">
-          <div class="row spread small muted"><span>${short(q?.min_sa ?? p.min_sum_assured_inr)}</span><span>${short(q?.max_sa ?? p.max_sum_assured_inr)} (your limit)</span></div></div>`}
-      <div class="grid2"><div class="field"><label for="sb-opt">How you pay</label><select id="sb-opt">${optionList.map((o) => `<option value="${o}" ${o === b.option ? "selected" : ""}>${OPT(o)}</option>`).join("")}</select></div>
-        <div class="field"><label for="sb-term">${j("Policy term", "Policy term")}</label><select id="sb-term">${terms.map((t) => `<option value="${t}" ${t === b.term ? "selected" : ""}>${t} years (to age ${S.person.age + t})</option>`).join("")}</select></div></div>
-      ${b.option !== "single" ? `<div class="seg" role="group" aria-label="Payment frequency">${["monthly", "quarterly", "half_yearly", "annual"].map((m) =>
-        `<button type="button" data-mode="${m}" aria-pressed="${b.mode === m}">${{ monthly: "Monthly", quarterly: "Quarterly", half_yearly: "Half-yearly", annual: "Yearly" }[m]}</button>`).join("")}</div>` : ""}
-      ${riders.length && b.option !== "single" ? `<div><h3 style="margin-top:8px">${j("Riders", "Rider")}</h3>${riders.map((rd) => {
-        const on = b.riders.find((x) => x.rider_id === rd.rider_id);
-        const free = rd.rate_basis === "included_free", sabased = rd.rate_basis === "per_1000_rider_sa";
-        const maxR = Math.min(Number(rd.max_rider_sa_inr) || 0, b.sum_assured);
-        const priced = q?.riders?.find((x) => x.rider_id === rd.rider_id);
-        return `<div class="rider"><label class="switch"><input type="checkbox" data-rider="${rd.rider_id}" ${on || free ? "checked" : ""} ${free ? "disabled" : ""}> ${esc(rd.rider_name.replace("Saffron Life ", ""))}</label>
-          <span class="small">${free ? "Included free" : priced ? `+${inr(priced.instalment)}` : ""}</span>
-          <div class="rsa small muted">${esc(rd.benefit)}</div>
-          ${on && sabased ? `<div class="rsa"><input type="range" data-rsa="${rd.rider_id}" min="${rd.min_rider_sa_inr}" max="${maxR}" step="100000" value="${on.sa}" aria-label="Rider cover"><span class="small">Rider cover ${short(on.sa)}</span></div>` : ""}</div>`;
-      }).join("")}</div>` : ""}
-      <details><summary>What's not covered</summary><p class="small muted" style="margin-top:8px">${esc(p.key_exclusions)}</p></details>
-    </div>
-    <aside class="card price-panel stack" aria-live="polite">
-      ${S.quoteErr ? `<p class="err">${esc(S.quoteErr)}</p>` : q ? `
-      <div class="small muted">You'd pay</div>
-      <div class="big-price">${inr(q.total_instalment)}<span class="small muted">/${MODE_WORD[q.mode]}</span></div>
-      <div class="small muted">${short(q.sum_assured)} cover for ${q.policy_term} years, paying for ${q.premium_paying_term} year${q.premium_paying_term > 1 ? "s" : ""}</div>
-      <table class="cmp small"><tr><td>Base plan</td><td>${inr(q.base_instalment)}</td></tr>
-        ${q.riders.map((x) => `<tr><td>${esc(x.rider_name.replace("Saffron Life ", ""))}</td><td>${inr(x.instalment)}</td></tr>`).join("")}</table>
-      ${q.band_alerts.map((a) => `<div class="alert-save"><strong>Smart savings alert</strong><p class="small" style="margin:6px 0 8px">
-        ${short(a.to_sa)} of cover costs ${inr(a.new_instalment)}/${MODE_WORD[a.mode]}, ${a.saving > 0 ? `${inr(a.saving)} less than` : "the same as"} ${short(a.from_sa)} today. That's ${short(a.extra_cover)} more cover${a.saving > 0 ? " for less" : " for free"}.</p>
-        <button type="button" class="btn" data-bump="${a.to_sa}">Switch to ${short(a.to_sa)}</button></div>`).join("")}
-      ${S.rec.budget && q.mode === "monthly" ? (q.total_instalment <= S.rec.budget ? `<span class="tag green">Within your ${inr(S.rec.budget)} budget</span>` : `<span class="tag">Above your ${inr(S.rec.budget)} budget</span>`) : ""}
-      <button type="button" class="btn ghost" id="cmp" ${S.compare.length >= 3 ? "disabled" : ""}>${S.compare.length >= 3 ? "Comparing 3 plans (the limit)" : "Add to comparison"}</button>
-      <button type="button" class="btn" id="usebasket">Use this in my plan</button>` : ""}
-    </aside></div>`;
 }
 
 function compareBlock() {
@@ -505,43 +503,7 @@ function wireSandbox() {
   }));
   $$("[data-ulipgo]").forEach((x) => x.addEventListener("click", () => $("#u-chart")?.scrollIntoView({ behavior: "smooth", block: "center" })));
   $("#tolounge").addEventListener("click", () => { S.reached = 3; go(3); });
-  if (b) {
-    $("#sb-prod").addEventListener("change", (e) => {
-      const p = prodById(e.target.value), el = S.rec.eligible.find((x) => x.product_id === p.product_id);
-      const step = p.sum_assured_step_inr, clamped = Math.min(Math.max(b.sum_assured, p.min_sum_assured_inr), p.max_sum_assured_inr);
-      Object.assign(b, { product_id: p.product_id, riders: [], term: el.default_term, option: el.default_option,
-        sum_assured: clamped - ((clamped - p.min_sum_assured_inr) % step) });
-      re();
-    });
-    $("#sb-budget").addEventListener("change", (e) => { b.budgetMode = e.target.checked; re(); });
-    $("#sb-bud")?.addEventListener("input", (e) => { b.budget = Number(e.target.value) || 0; reD(); });
-    const sa = $("#sb-sa");
-    sa?.addEventListener("input", () => { b.sum_assured = Number(sa.value); sa.previousElementSibling.querySelector("strong").textContent = short(b.sum_assured); reD(); });
-    $("#sb-opt").addEventListener("change", (e) => {
-      b.option = e.target.value; const ts = S.quote.options.filter((o) => o[1] === b.option).map((o) => o[0]);
-      if (!ts.includes(b.term)) b.term = ts.reduce((a, t) => (Math.abs(t - b.term) < Math.abs(a - b.term) ? t : a), ts[0]);
-      if (b.option === "single") b.riders = [];
-      re();
-    });
-    $("#sb-term").addEventListener("change", (e) => { b.term = Number(e.target.value); re(); });
-    $$("[data-mode]").forEach((x) => x.addEventListener("click", () => { b.mode = x.dataset.mode; re(); }));
-    $$("[data-rider]").forEach((x) => x.addEventListener("change", () => {
-      const rd = riderById(x.dataset.rider);
-      if (x.checked) b.riders.push({ rider_id: rd.rider_id, sa: rd.rate_basis === "per_1000_rider_sa" ? Math.min(Number(rd.min_rider_sa_inr) * 10, b.sum_assured, Number(rd.max_rider_sa_inr)) : 0 });
-      else b.riders = b.riders.filter((r) => r.rider_id !== rd.rider_id);
-      re();
-    }));
-    $$("[data-rsa]").forEach((x) => x.addEventListener("input", () => { b.riders.find((r) => r.rider_id === x.dataset.rsa).sa = Number(x.value); x.nextElementSibling.textContent = "Rider cover " + short(Number(x.value)); reD(); }));
-    $$("[data-bump]").forEach((x) => x.addEventListener("click", () => { b.sum_assured = Number(x.dataset.bump); b.budgetMode = false; re(); toast("Cover increased at no extra cost"); }));
-    $("#cmp")?.addEventListener("click", () => { S.compare.push({ ...S.quote }); renderSandbox(); toast("Added to comparison"); });
-    $("#usebasket")?.addEventListener("click", () => {
-      const q = S.quote; const i = S.rec.basket.findIndex((x) => x.product_id === q.product_id);
-      const item = { ...q, role: "protection", why: [`You set this up yourself: ${short(q.sum_assured)} for ${q.policy_term} years.`] };
-      if (i >= 0) S.rec.basket[i] = { ...S.rec.basket[i], ...q }; else S.rec.basket = [item, ...S.rec.basket.filter((x) => x.role !== "protection")];
-      S.rec.basket_total_instalment = S.rec.basket.filter((x) => x.mode === "monthly").reduce((a, x) => a + x.total_instalment, 0);
-      renderSandbox(); toast("Your plan is updated");
-    });
-  }
+  if (b) wireSandboxBlock(b, re);
   $$("[data-uncmp]").forEach((x) => x.addEventListener("click", () => { S.compare.splice(+x.dataset.uncmp, 1); renderSandbox(); }));
   if (S.ulip) {
     const u = S.ulip;
@@ -558,7 +520,7 @@ function wireSandbox() {
 /* ---------- step 4: lounge ---------- */
 async function renderLounge() {
   if (!S.advisors.length || S.advisorsFor !== S.person.profile_id) {
-    main.innerHTML = `<p class="narrow muted">Finding advisors who speak your language…</p>`;
+    main.innerHTML = skeleton("Finding advisors who speak your language", 3);
     S.advisors = await api("/api/advisors/rank", { person: S.person, basket: S.rec?.basket || [] });
     S.advisorsFor = S.person.profile_id; S.adv = null;
   }
@@ -583,7 +545,7 @@ async function renderLounge() {
       <div><p class="small muted" style="margin-bottom:6px">How would you like to talk?</p><div class="seg" role="group" aria-label="Consultation type">${a.consultation_modes.map((m) =>
         `<button type="button" data-cm="${m}" aria-pressed="${S.mode === m}">${{ video: "Video call", chat: "Chat", phone: "Phone call" }[m]}</button>`).join("")}</div></div>
       <div class="field"><label for="cname">Your name</label><input id="cname" type="text" autocomplete="name" value="${esc(S.person.full_name === "You" ? "" : S.person.full_name.split(" (")[0])}"></div>
-      <button type="button" class="btn" id="book" ${S.slot && S.mode ? "" : "disabled"}>Book ${S.slot ? `${new Date(S.slot.start).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })} at ${S.slot.time}` : "this slot"}</button>
+      <button type="button" class="btn spring" id="book" ${S.slot && S.mode ? "" : "disabled"}>Book ${S.slot ? `${new Date(S.slot.start).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })} at ${S.slot.time}` : "this slot"}</button>
       <p class="err" id="berr"></p><p class="small muted">Times are in IST. Calendar shown from ${new Date("2026-10-26T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}, the demo date.</p></div>` : ""}
   </section>`;
   $$("[data-adv]").forEach((x) => x.addEventListener("click", () => { S.adv = S.advisors.find((y) => y.advisor_id === x.dataset.adv); S.slots = null; S.slot = null; S.mode = S.adv.consultation_modes[0]; renderLounge(); }));
@@ -619,7 +581,7 @@ function renderConfirm() {
       <tr><th>Loans</th><td>${c.profile.loans.map(esc).join("; ") || "None"}</td></tr>
       ${c.needs ? `<tr><th>Cover needed</th><td>${inr(c.needs.recommended_cover)} (${c.needs.method === "hlv" ? "human life value" : "net needs"}); has ${inr(c.needs.existing_cover)}; gap ${inr(c.needs.gap)}</td></tr>` : ""}
       <tr><th>Selected plan</th><td>${c.plan.map((p) => `${esc(p.product)}: ${short(p.cover)}, ${p.term} yrs, ${inr(p.instalment)}/${MODE_WORD[p.mode]}${p.riders.length ? ` + ${p.riders.map((r) => esc(r.replace("Saffron Life ", ""))).join(", ")}` : ""}`).join("<br>") || "None yet"}</td></tr></table></div>
-    <button type="button" class="btn ghost" id="again">Start again with someone else</button></section>`;
+    <button type="button" class="btn ghost spring" id="again">Start again with someone else</button></section>`;
   $("#again").addEventListener("click", () => { S.booking = null; S.adv = null; S.slot = null; S.slots = null; S.q = 0; go(0); });
 }
 

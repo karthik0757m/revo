@@ -1,0 +1,118 @@
+/* Saffron Shield design tokens.
+   Variable names match what css/app.css already consumes; new scales are additive.
+   Spacing, radius and motion scales follow unslop (Damir Sokolovsky, @heydamir, CC BY 4.0). */
+
+:root {
+  color-scheme: light;
+
+  /* ---------- neutral ramp (light) ---------- */
+  --canvas: #F8F9FA;          /* page */
+  --card: #FFFFFF;            /* cards, inputs */
+  --raised: #F1F3F5;          /* active row, segmented track */
+  --line: #E5E7EB;            /* hairline */
+  --ink: #0F172A;             /* primary text: deep trust navy */
+  --ink-2: #475569;           /* secondary text, 7.6:1 on card */
+  --ink-3: #64748B;           /* muted meta only, 4.8:1 on card */
+
+  /* ---------- accent: warm saffron ---------- */
+  --saffron: #EA580C;         /* marks, selection, progress, focus ring */
+  --saffron-strong: #C2410C;  /* fills under white text and accent-as-text: 5.2:1 */
+  --saffron-soft: #FFF1E8;    /* selected-choice wash */
+  --on-saffron: #FFFFFF;
+
+  /* ---------- semantic ---------- */
+  --emerald: #10B981;         /* "protected / goal met" badge and bars */
+  --emerald-ink: #047857;     /* emerald as text: 5.0:1 on emerald-soft */
+  --emerald-soft: #E7F8F1;
+  --rose: #DC2626;            /* errors only */
+
+  /* ---------- data colours: only inside the Shield bar ---------- */
+  --seg-loan: #C2410C;
+  --seg-living: #F59E0B;
+  --seg-goal: #6366F1;
+  --seg-buffer: #94A3B8;
+  --seg-income: #EA580C;
+
+  /* ---------- type ---------- */
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Figtree", "Segoe UI", system-ui, sans-serif;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;       /* ceiling: headings and key figures */
+  --text-xs: 0.8125rem;       /* 13px meta */
+  --text-sm: 0.875rem;        /* 14px captions */
+  --text-md: 1rem;            /* 16px body */
+  --text-lg: 1.125rem;        /* 18px lead */
+  --text-xl: 1.45rem;         /* section titles */
+  --text-2xl: clamp(1.8rem, 3.4vw, 2.6rem);    /* page titles */
+  --text-figure: clamp(2.6rem, 6vw, 4.2rem);   /* the one big number */
+
+  /* ---------- spacing: 4px grid ---------- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --space-12: 48px; --space-16: 64px;
+
+  /* ---------- radius: nested = outer − padding, never below 4 ---------- */
+  --radius-xs: 6px;           /* tags, keycaps */
+  --radius-sm: 10px;          /* inputs, buttons, rows */
+  --radius-md: 14px;          /* choice tiles, plan cards */
+  --radius-lg: 16px;          /* cards */
+  --radius-pill: 999px;       /* chips and the stepper only */
+  --r: var(--radius-lg);      /* legacy aliases used by app.css */
+  --r-s: var(--radius-sm);
+
+  /* ---------- depth: neutral, small ---------- */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --shadow-float: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --highlight: none;
+
+  /* ---------- motion ---------- */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);          /* everything that isn't a press */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);     /* button lift only: overshoots ~6% */
+  --dur-fast: 140ms;          /* hover, press, toggles */
+  --dur-med: 200ms;           /* tooltips, menus */
+  --dur-slow: 380ms;          /* entrances, view transitions */
+  --dur-shimmer: 1.4s;        /* loading placeholders */
+  --rise: 8px;                /* entrance distance */
+  --lift: -2px;               /* spring hover distance */
+  --press: 0.97;              /* press scale */
+
+  /* ---------- skeleton ---------- */
+  --skeleton-base: #EEF0F3;
+  --skeleton-shine: rgba(255, 255, 255, 0.85);
+}
+
+/* ---------- dark: graphite, sleek dashboard ---------- */
+/* Depth comes from surface steps and hairlines, not shadows or colour washes. */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --canvas: #0F0F0F;          /* page */
+  --card: #1A1917;            /* cards: a warm graphite step up */
+  --raised: #24221F;          /* active row, inputs, segmented track */
+  --line: rgba(239, 233, 222, 0.08);
+  --ink: #EFE9DE;
+  --ink-2: #AAA398;
+  --ink-3: #8A847A;
+
+  --saffron: #F07A2E;
+  --saffron-strong: #F07A2E;  /* on dark the fill carries dark text instead */
+  --saffron-soft: #2A1D14;
+  --on-saffron: #1A1206;      /* 6.6:1 on #F07A2E */
+
+  --emerald: #34D399;
+  --emerald-ink: #6EE7B7;
+  --emerald-soft: #0F2A21;
+  --rose: #E5484D;
+
+  --seg-buffer: #6B6560;
+
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-float: 0 16px 40px rgba(0, 0, 0, 0.55);
+  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+
+  --skeleton-base: #22201D;
+  --skeleton-shine: rgba(255, 255, 255, 0.06);
+}
