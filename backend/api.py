@@ -8,13 +8,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import advisors, needs, recommend, ulip
+from . import advisors, life_timeline, needs, recommend, ulip
 from .data_loader import store
 from .eligibility import basket_check, headroom, smoker
 from .personas import get_profile, quick_test
 from .pricing import QuoteError, quote, ulip_quote
 
-app = FastAPI(title="Saffron Shield")
+app = FastAPI(title="revo")
 FRONT = Path(__file__).resolve().parent.parent / "frontend"
 
 
@@ -85,6 +85,17 @@ def _p(m: BaseModel):
 @app.post("/api/calculate-needs")
 def calc_needs(r: NeedsReq):
     return needs.calculate(_p(r.person), r.method, r.assumptions, r.count_employer, r.include_retirement)
+
+
+class TimelineReq(BaseModel):
+    person: Person
+    basket: list[dict] = []
+    assumptions: dict = {}
+
+
+@app.post("/api/life-timeline")
+def do_life_timeline(r: TimelineReq):
+    return life_timeline.build(_p(r.person), r.basket, r.assumptions)
 
 
 @app.post("/api/recommend")

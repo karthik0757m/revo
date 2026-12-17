@@ -1,8 +1,8 @@
-# Saffron Shield
+# revo
 
 **ZENITH '26 · BFSI-02 · Intelligent Life Insurance Needs Finder & Digital Advisory Platform**
 
-Saffron Shield turns the life insurance form into a four-step story:
+revo turns the life insurance form into a four-step story:
 
 1. **Your Life Story.** One question per screen: age, income, family, loans, existing cover, goals and budget. A quick-test bar loads real dataset profiles in one click.
 2. **Your Protection Shield.** Works out the cover your family needs (Net Needs or Human Life Value) *before* showing any product, and traces every rupee of the gap back to a loan, goal or expense.

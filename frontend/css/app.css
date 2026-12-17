@@ -234,3 +234,50 @@ details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .sparks i { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 2px; background: var(--emerald); opacity: 0; }
 .sparks i:nth-child(3n) { background: var(--saffron); }
 .sparks i:nth-child(4n) { border-radius: 50%; }
+
+/* ---------- Step 2: life timeline scrubber ---------- */
+.life-tl { display: grid; gap: var(--space-4); }
+.life-tl h2 { margin: 0; }
+.life-tl > p { margin: 0; }
+.tl-snap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4) var(--space-6); padding: var(--space-4); border-radius: var(--radius-md); background: var(--raised); }
+.tl-age { display: grid; align-content: start; gap: 2px; min-width: 88px; }
+.tl-age strong { font-family: var(--display); font-size: 48px; line-height: 1; font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); }
+.tl-reads { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: var(--space-3); }
+.tl-reads > div { display: grid; gap: 2px; }
+.tl-reads strong { font-size: 20px; font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); }
+.tl-ms { grid-column: 1 / -1; display: grid; gap: var(--space-2); }
+.tl-ms p { margin: 0; }
+.tl-m { display: grid; gap: 2px; padding: var(--space-3); border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--card); }
+.tl-m.good { border-color: var(--emerald); }
+.tl-m.good strong { color: var(--emerald-ink); }
+.tl-m.warm { border-color: var(--saffron); }
+.tl-m.warm strong { color: var(--saffron-strong); }
+
+/* tactile scrubber: thick track filled up to the thumb, big grippable thumb */
+.tl-track { position: relative; padding-top: var(--space-2); }
+.tl-track input[type=range] { -webkit-appearance: none; appearance: none; height: 32px; background: transparent; position: relative; z-index: 1; margin: 0; }
+.tl-track input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px;
+  background: linear-gradient(to right, var(--saffron) var(--fill, 0%), var(--line) var(--fill, 0%)); }
+.tl-track input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: var(--line); }
+.tl-track input[type=range]::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--saffron); }
+.tl-track input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%;
+  background: var(--card); border: 3px solid var(--saffron-strong); box-shadow: var(--shadow-sm); cursor: grab; transition: transform var(--dur-fast) var(--spring); }
+.tl-track input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--card); border: 3px solid var(--saffron-strong); cursor: grab; }
+.tl-track input[type=range]:active::-webkit-slider-thumb { transform: scale(1.12); cursor: grabbing; }
+.tl-track input[type=range]:focus-visible { outline: 2px solid var(--saffron); outline-offset: 4px; border-radius: 6px; }
+/* pins sit on the track line; inset by half a thumb so the ends line up with the thumb's centre */
+.tl-pins { position: absolute; left: 14px; right: 14px; top: calc(var(--space-2) + 16px); height: 0; z-index: 2; pointer-events: none; }
+.tl-pin { position: absolute; left: var(--x); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; padding: 0; pointer-events: auto; cursor: pointer;
+  background: var(--card); border: 2px solid var(--ink-3); transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-med) var(--ease); }
+.tl-pin::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; } /* bigger tap target without a bigger dot */
+.tl-pin.good { border-color: var(--emerald); }
+.tl-pin.warm { border-color: var(--saffron); }
+.tl-pin:hover { transform: scale(1.2); }
+.tl-pin.on.good { background: var(--emerald); box-shadow: 0 0 0 6px color-mix(in srgb, var(--emerald) 28%, transparent); }
+.tl-pin.on.warm { background: var(--saffron); box-shadow: 0 0 0 6px color-mix(in srgb, var(--saffron) 28%, transparent); }
+@media (max-width: 680px) {
+  .tl-snap { grid-template-columns: minmax(0, 1fr); }
+  .tl-reads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl-age { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: var(--space-2); }
+  .tl-age strong { font-size: 40px; }
+}

@@ -1,4 +1,4 @@
-/* Saffron Shield motion. Reads every value from tokens.css.
+/* revo motion. Reads every value from tokens.css.
    Only transform and opacity animate; colours transition separately on the ease curve. */
 
 /* ---------- spring buttons ---------- */
@@ -124,12 +124,24 @@
   100% { opacity: 0; transform: rotate(var(--a)) translateY(-64px) scale(0.4); }
 }
 
+/* ---------- timeline milestone glow ---------- */
+/* An active milestone card breathes in once when the scrubber lands on its age. */
+.tl-m.good, .tl-m.warm { animation: tl-glow 700ms var(--ease) both; }
+.tl-m.good { --glow: var(--emerald); }
+.tl-m.warm { --glow: var(--saffron); }
+@keyframes tl-glow {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--glow) 45%, transparent); transform: translateY(var(--space-1, 4px)); opacity: 0.6; }
+  100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--glow) 0%, transparent); transform: none; opacity: 1; }
+}
+
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .magnetic { translate: none !important; }
   .spring, .spring:hover, .spring:active { transform: none; transition-property: background-color, border-color, color; }
   .skeleton-shimmer::after { animation: none; opacity: 0; }
   .enter { animation: none; }
+  .tl-m.good, .tl-m.warm { animation: none; }
+  .tl-pin { transition: none; }
   .savings-pill.celebrate, .savings-pill.celebrate::after, .savings-pill.celebrate .sparks i { animation: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

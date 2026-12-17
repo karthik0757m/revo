@@ -1,4 +1,4 @@
-/* Saffron Shield front end. No maths here: every number comes from the API. */
+/* revo front end. No maths here: every number comes from the API. */
 "use strict";
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -344,6 +344,8 @@ function renderShield() {
       <button type="button" class="btn ghost spring" id="edit">Change my answers</button></div>
   </div>
 
+  <div class="card life-tl" id="life-tl"></div>
+
   <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
     <div class="card"><h2>Why this number?</h2><p class="muted small">Tap a part of the bar or a line to see how it was worked out.</p>
       <ul class="trace">${n.needs.map((x, i) => `<li data-i="${i}"><span class="dot" style="background:${SEG[x.kind]}"></span>
@@ -373,6 +375,7 @@ function renderShield() {
   const pick = (i) => { $$(".trace li").forEach((li) => li.classList.toggle("sel", li.dataset.i === String(i))); $$(".needbar button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.i === String(i))); };
   $$(".needbar button, .trace li[data-i]").forEach((el) => el.addEventListener("click", () => pick(el.dataset.i)));
   $("#edit").addEventListener("click", () => { S.q = 0; go(0); });
+  mountTimeline($("#life-tl"));
   $("#toplans").addEventListener("click", () => { S.reached = Math.max(S.reached, 3); go(2); });
 }
 
