@@ -46,6 +46,18 @@ If you have the `pytest-asyncio` plugin installed and it prints a warning, add `
 | `DEMO_DATE` | `2026-10-26` | "Today" for the advisor calendar. All slots are 26 Oct – 7 Nov 2026, so we never filter against the system clock. |
 | `BOOKINGS_FILE` | `state/bookings.json` | Where bookings are stored. Delete the file to reset the demo. |
 
+### Deploy on Render (free)
+
+The repo includes a `render.yaml` Blueprint.
+
+1. Sign in at https://render.com with GitHub.
+2. Click **New → Blueprint**, pick this repo, and click **Apply**.
+3. Wait for the build (about 2–3 minutes). The app is served at `https://saffron-shield.onrender.com`, or a similar URL if that name is taken.
+
+Free-tier notes:
+- The service sleeps after about 15 minutes without visitors, and the next visit takes 30–60 seconds to wake it. Open the link a minute before you demo.
+- Bookings live in the service's temporary disk, so they reset when it restarts or redeploys. That gives each demo a clean calendar.
+
 ---
 
 ## How it's built
