@@ -1,3 +1,4 @@
+```tsx
 import { useState, useRef, useEffect } from "react";
 
 type Message = {
@@ -9,6 +10,7 @@ export default function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
 
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -23,6 +25,52 @@ export default function Chatbot() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
+
+  // Stop speech when chatbot closes or component unmounts
+  useEffect(() => {
+    if (!isOpen) {
+      window.speechSynthesis.cancel();
+      setSpeakingIndex(null);
+    }
+
+    return () => {
+      window.speechSynthesis.cancel();
+    };
+  }, [isOpen]);
+
+  // Detect language from response text
+  function detectLanguage(text: string) {
+    if (/[\u0C00-\u0C7F]/.test(text)) return "te-IN";
+    if (/[\u0900-\u097F]/.test(text)) return "hi-IN";
+    return "en-IN";
+  }
+
+  // Read AI response aloud
+  function speakText(text: string, index: number) {
+    if (!("speechSynthesis" in window)) {
+      alert("Text-to-speech is not supported in this browser.");
+      return;
+    }
+
+    if (speakingIndex === index) {
+      window.speechSynthesis.cancel();
+      setSpeakingIndex(null);
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = detectLanguage(text);
+    utterance.rate = 0.95;
+    utterance.pitch = 1;
+
+    utterance.onstart = () => setSpeakingIndex(index);
+    utterance.onend = () => setSpeakingIndex(null);
+    utterance.onerror = () => setSpeakingIndex(null);
+
+    window.speechSynthesis.speak(utterance);
+  }
 
   async function sendMessage(e?: React.FormEvent) {
     e?.preventDefault();
@@ -106,7 +154,22 @@ export default function Chatbot() {
                   msg.role === "user" ? "user-message" : "ai-message"
                 }`}
               >
-                {msg.content}
+                <div>{msg.content}</div>
+
+                {msg.role === "assistant" && (
+                  <button
+                    type="button"
+                    className="revo-speak-button"
+                    onClick={() => speakText(msg.content, index)}
+                    aria-label={
+                      speakingIndex === index
+                        ? "Stop speaking"
+                        : "Listen to response"
+                    }
+                  >
+                    {speakingIndex === index ? "⏹ Stop" : "🔊 Listen"}
+                  </button>
+                )}
               </div>
             ))}
 
@@ -246,6 +309,22 @@ export default function Chatbot() {
           color: white;
         }
 
+        .revo-speak-button {
+          margin-top: 9px;
+          padding: 5px 9px;
+          border: 1px solid #e5e7eb;
+          border-radius: 8px;
+          background: #fff7ed;
+          color: #c2410c;
+          font-size: 11px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .revo-speak-button:hover {
+          background: #ffedd5;
+        }
+
         .revo-chat-input {
           display: flex;
           gap: 8px;
@@ -301,3 +380,4 @@ export default function Chatbot() {
     </div>
   );
 }
+```
