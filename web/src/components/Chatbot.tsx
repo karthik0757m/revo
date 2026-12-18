@@ -1,4 +1,4 @@
-```tsx
+
 import { useState, useRef, useEffect } from "react";
 
 type Message = {
@@ -380,4 +380,4 @@ export default function Chatbot() {
     </div>
   );
 }
-```
+
