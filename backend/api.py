@@ -15,7 +15,7 @@ from .personas import get_profile, quick_test
 from .pricing import QuoteError, quote, ulip_quote
 
 app = FastAPI(title="revo")
-FRONT = Path(__file__).resolve().parent.parent / "frontend"
+WEB = Path(__file__).resolve().parent.parent / "web" / "dist"
 
 
 class Person(BaseModel):
@@ -137,6 +137,20 @@ def do_quote(r: QuoteReq):
             "step": prod.get("sum_assured_step_inr"), "exclusions": prod["key_exclusions"], "options": recommend.priceable(p, r.product_id) if prod["product_type"] != "ULIP" else None}
 
 
+class OptionsReq(BaseModel):
+    person: Person
+    product_id: str
+
+
+@app.post("/api/options")
+def options(r: OptionsReq):
+    """Payment options and terms that exist in the rate table for this person: what a term picker may offer."""
+    p = _p(r.person)
+    if r.product_id not in store().products:
+        raise HTTPException(404, "Unknown product")
+    return {"options": recommend.priceable(p, r.product_id)}
+
+
 @app.post("/api/ulip-projection")
 def ulip_projection(r: UlipReq):
     p = _p(r.person)
@@ -209,9 +223,16 @@ def create_booking(r: BookReq):
         raise HTTPException(409, str(e))
 
 
-if FRONT.exists():
-    app.mount("/static", StaticFiles(directory=FRONT), name="static")
+# The React site (web/dist, built by `npm run build` in web/). Every non-API path returns index.html,
+# so links like /insurance/kesaro-term work when opened directly.
+if (WEB / "index.html").exists():
+    app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
 
-    @app.get("/")
-    def index():
-        return FileResponse(FRONT / "index.html")
+    @app.get("/{path:path}", include_in_schema=False)
+    def site(path: str):
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(404, "Not found")
+        f = (WEB / path).resolve()
+        if path and f.is_file() and WEB.resolve() in f.parents:
+            return FileResponse(f)
+        return FileResponse(WEB / "index.html", headers={"cache-control": "no-cache"})

@@ -1,7 +1,7 @@
 # revo: handoff notes
 
 Everything needed to pick this project up on another machine, or in a new Claude session, without the old chat.
-Last updated 18 Dec 2026, at commit `52000d0`.
+Last updated 18 Dec 2026, after the React rewrite (full site: catalogue, calculators, learn, claims, advisors, demo account).
 
 - **What it is:** revo, our entry for ZENITH '26 problem **BFSI-02**, an intelligent life insurance needs finder and digital advisory platform. The full brief is in [`revo build prompt.md`](revo%20build%20prompt.md); the organisers' problem statement is in [`docs/problem_statement.md`](docs/problem_statement.md).
 - **Repo:** https://github.com/karthik0757m/revo (branch `main`).
@@ -12,14 +12,14 @@ Last updated 18 Dec 2026, at commit `52000d0`.
 
 ## 1. Start on a new laptop
 
-Install **Git**, **Python 3.10+** (tick "Add Python to PATH" on Windows), **Node.js** (only for the JS test) and, if you want, **Claude Code**. Then:
+Install **Git**, **Python 3.10+** (tick "Add Python to PATH" on Windows), **Node.js 18+** (only to change or test the front end) and, if you want, **Claude Code**. Then:
 
 ```
 git clone https://github.com/karthik0757m/revo.git
 cd revo
 pip install -r requirements.txt
-python -m pytest -q -p no:asyncio      # expect: 255 passed
-node tests/js/odometer.test.mjs         # expect: odometer ok
+python -m pytest -q -p no:asyncio      # expect: 263 passed
+cd web && npm install && npm test && cd ..   # expect: 8 passed (Vitest)
 python -m uvicorn backend.api:app --port 8000
 ```
 
@@ -27,6 +27,7 @@ Open http://127.0.0.1:8000. The first `git push` asks you to sign in to GitHub a
 
 - `-p no:asyncio` only silences a pytest plugin that was installed on the original laptop. It is harmless anywhere else.
 - Before you start, run `git pull`. Before you stop, commit and push. That keeps two laptops in step.
+- The built site (`web/dist`) is committed, so the server works without Node. **After any front-end change run `npm run build` in `web/` and commit `web/dist`.**
 - **Demo bookings** live in `state/bookings.json`, which git ignores. Delete that file before a demo so the calendar starts empty.
 
 ### Prompt for a new Claude Code session
@@ -47,8 +48,10 @@ Every phase in the build prompt is done, plus four rounds of extra features. All
 | `0a07599` | `render.yaml` Blueprint for free hosting on Render |
 | `c827c11` | Design tokens and motion CSS, the 3D glass-shield landing hero, the live Plan Sandbox (sliders, odometer price, band-edge celebration), a mobile overflow fix |
 | `52000d0` | Step 2 Life Protection Timeline scrubber; app renamed from "Saffron Shield" to **revo** |
+| `pro-shell` merge | Site header and footer, home sections, plan catalogue and plan pages, claims, glossary; hackathon wording removed from the site |
+| React rewrite | Front end rebuilt in React (`web/`). Adds compare, four calculators, guides, advisor directory, demo account (sign-in by name only, saved plans, 3-step demo purchase, policies, renewals, consultations), `/api/options`, SPA serving. Old `frontend/` removed. Design: `docs/superpowers/specs/2026-12-18-revo-react-platform-design.md` |
 
-**Tests:** 255 Python tests pass. Some test functions are parametrised, which is why there are more passes than test functions. The odometer JS check also passes.
+**Tests:** 263 Python tests pass (some are parametrised). 8 Vitest tests pass: odometer carry, unique plan slugs, renewal dates and grace periods.
 
 **Last browser checks (Playwright):**
 - desktop at 1360px;
@@ -116,27 +119,31 @@ Browser (vanilla JS, no build step)  ──HTTP/JSON──►  FastAPI (backend/
 | GET | `/api/products`, `/api/assumptions`, `/api/glossary` | Reference data (glossary text has markdown `*` stripped) |
 | GET/POST | `/api/advisors`, `/api/advisors/rank`, `/api/slots`, `/api/bookings` | Advisor matching and booking |
 
-### Front end (`frontend/`)
+### Front end (`web/`)
 
-Plain HTML, CSS and JS served as static files. **No npm and no bundler.** Third-party libraries are saved in `vendor/`, so the app works without internet (apart from Google Fonts, which fall back to system fonts).
+React 18 + Vite + TypeScript (loose: `strict` off), React Router 7 (browser URLs, `viewTransition` on links), Zustand stores, Chart.js and Three.js from npm. The styles are the original `tokens.css`, `animations.css` and `app.css`, unchanged, plus `site.css` for the new pages. `#root` and `#page` use `display: contents` so the body grid from `app.css` still lays out header, rail, stepper, main and footer.
 
-| File | Job |
+| Path | Job |
 |---|---|
-| `index.html` | Shell: side rail, stepper, theme button, `<main>`, disclaimer. Loads `tokens.css` → `animations.css` → `app.css`, then `sandbox.js` → `timeline.js` → `app.js` (all `defer`) |
-| `js/app.js` | Core app: state object `S`, `go(step)` / `render()` with View Transitions, landing page, Step 1 questions, Step 2 (Shield), Step 3 shell (plans, compare, ULIP), Step 4 (Lounge and booking), glossary tooltips, toast messages |
-| `js/sandbox.js` | Plan Sandbox: `requote()`, `sandboxBlock()`, the price panel, the odometer and the band-edge celebration |
-| `js/timeline.js` | Step 2 Life Protection Timeline scrubber (`mountTimeline(host)`) |
-| `js/hero-shield.js` | ES module, loaded with `import()` only on the landing page. Three.js glass shield (`mountHeroShield`) and the magnetic button (`magnetic`) |
-| `styles/tokens.css` | Design tokens: light and dark palettes, spacing, radius, type, shadows, motion |
-| `styles/animations.css` | `.spring`, `.magnetic`, `.skeleton-shimmer`, View Transition morph classes, band-edge pulse and sparks, timeline glow; reduced-motion overrides |
-| `css/app.css` | Component and layout styles, using only token variables |
-| `vendor/` | `chart.umd.min.js` (Chart.js 4.4.1) and `three.module.min.js` (Three.js r170, self-contained) |
+| `src/main.tsx` | Router (all routes below) and page titles ("revo · …") |
+| `src/components/Layout.tsx` | Header with Life insurance and Calculators menus, phone drawer, theme toggle, footer with disclaimer, glossary tooltips, view-transition tagging |
+| `src/stores/journey.ts` | The four-step state (was `S`): person, needs, rec, sandbox, quote with stale-reply guard, band-edge detection |
+| `src/stores/data.ts` | Products, glossary, sample profiles, advisors (loaded once). **Selectors must not return a fresh `[]`**: use `EMPTY`, or Zustand loops (React error 185) |
+| `src/stores/account.ts` | Demo account in `localStorage` key `revo-account`: user, saved plans, policies, bookings, profile |
+| `src/journey/*` | Story, Shield (+ Timeline), Sandbox (+ ULIP tool and chart), Lounge |
+| `src/components/QuoteTool.tsx` | Sample price for any non-ULIP plan (plan pages, premium calculator). Terms come from `/api/options` |
+| `src/components/Booking.tsx` | Advisor card, slot picker, confirmation; used by the journey and `/advisors` |
+| `src/pages/*` | Home, Insurance (catalogue, plan page, compare), Calculators, Learn (guides, glossary), Claims, Advisors, Account, Buy, NotFound |
+| `src/lib/renewals.ts` | Calendar maths for demo policies (due dates, 15/30-day grace). Uses local dates, never `toISOString` |
+| `src/lib/heroShield.js` | The 3D shield, loaded as its own chunk on the home page only |
 
-**Scripts share globals.** `sandbox.js`, `timeline.js` and `app.js` are classic scripts sharing one global scope (`S`, `api`, `inr`, `short`, `esc`, `$`, `$$`, `reduceMotion` …). `sandbox.js` and `timeline.js` load **before** `app.js`, so their top-level code must not call anything from `app.js`. Only code inside functions may do that. See the gotchas in §7.
+**Routes:** `/`, `/insurance`, `/insurance/:slug`, `/compare`, `/calculators` (+ `/life-cover`, `/hlv`, `/term-premium`, `/ulip`), `/learn`, `/learn/:guide`, `/learn/glossary`, `/claims`, `/advisors`, `/signin`, `/account` (+ `/plans`, `/policies`, `/renewals`, `/consultations`, `/profile`), `/buy/:savedPlanIds`, `/plan/story|shield|sandbox|advisor`.
+
+**Honesty rules kept on purpose:** prices outside the journey are labelled "Sample price" (`/api/quote` doesn't check product eligibility); only plans saved from the journey can be bought; sign-in asks for a name only, never a password; the demo purchase collects no payment details; no claim settlement ratio, testimonials or customer counts anywhere.
 
 ### The user journey
 
-0. **Landing page:** 3D shield, **Calculate my cover** (goes to Step 1), **Try a sample family** (loads Arjun and jumps to Step 2).
+0. **Home page:** 3D shield, **Calculate my cover** (goes to `/plan/story`), **Try a sample family** (loads Arjun and jumps to `/plan/shield`), plan types, how it works, calculators, rights as a policyholder, FAQ.
 1. **Your Life Story:** 7 questions, plus a quick-test bar for loading personas.
 2. **Your Protection Shield:**
    - the gap figure, need bar and cover bar;
@@ -246,14 +253,12 @@ These are covered in full in the README "Calculation choices" section. In short:
 - **Insurance maths goes in `backend/`,** with a pytest test. Never put calculations in the front end.
 - **Styles use token variables** (`var(--saffron)`, `var(--space-4)` …), not hard-coded colours or sizes.
 - **New motion** goes in `styles/animations.css`, with a reduced-motion override in the block at the bottom.
-- **New JS feature files** should follow the pattern of `sandbox.js` and `timeline.js`:
-  - a classic script added in `index.html` before `app.js`;
-  - functions only at the top level;
-  - called from `app.js`.
+- **New pages** go in `web/src/pages` with a route in `main.tsx`. Use the token variables and existing classes (`card`, `btn`, `seg`, `plan-tile` …).
+- **Rebuild and commit `web/dist`** after every front-end change; Render serves the committed build.
 - **Code edited by script:** edit with a script file instead of a long inline shell command when the code contains `$$` or many quotes. Claude Code's shell checker has blocked inline edits like that before.
 
 ### Checking in a browser
-1. Start the server on a spare port, e.g. `python -m uvicorn backend.api:app --port 8011`. (Port 8000 got stuck on the old laptop; see gotchas.)
+1. Run `npm run build` in `web/`, then start the server on a spare port, e.g. `python -m uvicorn backend.api:app --port 8011`. (Or `npm run dev` in `web/` with uvicorn on 8011.) (Port 8000 got stuck on the old laptop; see gotchas.)
 2. Click through **Try a sample family** (Arjun) → Step 2 → Step 3 → **Fine-tune this plan** → move the sliders.
 3. Check light and dark mode, and a **375px** width. The page must not scroll sideways: `document.documentElement.scrollWidth <= clientWidth`.
 4. Compare the numbers with §3.
@@ -281,7 +286,8 @@ Claude Code used the Playwright browser tools for this, setting slider values th
 
 ## 8. Open items and ideas
 
-- [ ] Open the live site and confirm it shows "revo" (the last two pushes haven't been checked live).
+- [ ] **Push access:** on the new laptop git is signed in as `AgentZero09`, which can't push to `karthik0757m/revo`. Sign in as karthik0757m or add AgentZero09 as a collaborator, then `git push origin main`.
+- [ ] Open the live site after the push and click through home → sample family → sandbox → buy (demo) → My policies.
 - [ ] Optional: rename the Render service from `saffron-shield` to `revo` **in Render's settings** for a "revo" web address. Don't just edit `render.yaml`, because that may create a new service at a new URL. Update the README links afterwards.
 - [ ] Optional: delete the older 4-point "Your family over the years" card on Step 2 now that the scrubber covers it.
 - [ ] Optional: let the sandbox's "Use this in my plan" also refresh the Step 2 timeline (today it uses the plan recommendation as loaded).

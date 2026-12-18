@@ -2,7 +2,7 @@
 // Budget for integrated GPUs: ~300 triangles, 2 draw calls + edge lines, no post-processing,
 // no transmission pass (it re-renders the scene into an extra buffer), pixel ratio capped at 1.5,
 // and the loop stops while the hero is off screen or the tab is hidden.
-import * as THREE from "/static/vendor/three.module.min.js";
+import * as THREE from "three";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();

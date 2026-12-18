@@ -4,7 +4,7 @@
 
 > Picking this up on a new machine or in a new Claude session? Start with [HANDOFF.md](HANDOFF.md).
 
-revo turns the life insurance form into a four-step story:
+revo is a full life insurance advice site: a home page, a catalogue with a page for every plan, plan comparison, four calculators, guides and a glossary, claims and support, an advisor directory, and a demo customer account (saved plans, demo purchase, policies, renewals, consultations). At its centre is a four-step story:
 
 1. **Your Life Story.** One question per screen: age, income, family, loans, existing cover, goals and budget. A quick-test bar loads real dataset profiles in one click.
 2. **Your Protection Shield.** Works out the cover your family needs (Net Needs or Human Life Value) *before* showing any product, and traces every rupee of the gap back to a loan, goal or expense.
@@ -17,7 +17,7 @@ revo turns the life insurance form into a four-step story:
 
 ## Run it (Windows · PowerShell · VS Code)
 
-Needs Python 3.10 or newer.
+Needs Python 3.10 or newer. Node.js 18+ only if you change the front end.
 
 ```powershell
 cd path\to\revo
@@ -27,7 +27,17 @@ pip install -r requirements.txt
 python -m uvicorn backend.api:app --port 8000
 ```
 
-Open **http://127.0.0.1:8000**.
+Open **http://127.0.0.1:8000**. The built site in `web/dist` is committed, so this works without Node.
+
+### Change the front end
+
+```powershell
+cd web
+npm install
+npm run dev        # http://localhost:5173, /api proxied to uvicorn on port 8011
+npm test           # Vitest: odometer, plan slugs, renewal dates
+npm run build      # writes web/dist — commit it, Render serves it as is
+```
 
 macOS/Linux: `source .venv/bin/activate` instead of the `Activate.ps1` line.
 
@@ -75,7 +85,7 @@ backend/
   advisors.py      advisor ranking, slot calendar (working days, lunch, Diwali), bookings
   personas.py      quick-test personas found by querying the data, plus the custom "Arjun"
   api.py           FastAPI routes only, no maths
-frontend/          semantic HTML, one CSS file, vanilla JS, Chart.js (bundled locally)
+web/               React 18 + Vite + TypeScript site (React Router, Zustand, Chart.js, Three.js); web/dist is the build
 data/  docs/       the organisers' data pack (docs/problem_statement.md is their README)
 tests/             pytest
 ```
@@ -93,6 +103,7 @@ tests/             pytest
 | GET | `/api/profiles`, `/api/profiles/{id}` | Dataset profiles and quick-test personas |
 | GET | `/api/advisors` · POST `/api/advisors/rank` | Ranked advisors |
 | GET | `/api/slots?advisor_id=` | Open slots grouped by date |
+| POST | `/api/options` | Payment options and terms the rate table allows for a person and plan |
 | POST | `/api/bookings` | Book a slot (409 if taken or mode not offered) |
 | GET | `/api/glossary`, `/api/assumptions`, `/api/products` | Reference data for the UI |
 

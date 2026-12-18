@@ -10,3 +10,4 @@ agentdb.db*
 *.log
 .swarm/
 .playwright-mcp/
+web/node_modules/
