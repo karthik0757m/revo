@@ -40,10 +40,18 @@ export default function Chatbot() {
 
   // Detect language from response text
   function detectLanguage(text: string) {
-    if (/[\u0C00-\u0C7F]/.test(text)) return "te-IN";
-    if (/[\u0900-\u097F]/.test(text)) return "hi-IN";
-    return "en-IN";
-  }
+  if (/[\u0C00-\u0C7F]/.test(text)) return "te-IN"; // Telugu
+
+  if (/[\u0900-\u097F]/.test(text)) return "hi-IN"; // Hindi
+
+  if (/[\u0B80-\u0BFF]/.test(text)) return "ta-IN"; // Tamil
+
+  if (/[\u0C80-\u0CFF]/.test(text)) return "kn-IN"; // Kannada
+
+  if (/[\u0D00-\u0D7F]/.test(text)) return "ml-IN"; // Malayalam
+
+  return "en-IN"; // English
+}
 
   // Read AI response aloud
   function speakText(text: string, index: number) {
