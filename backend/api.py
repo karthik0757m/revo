@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import advisors, life_timeline, needs, recommend, ulip
+from .chatbot import ask_gemini
 from .data_loader import store
 from .eligibility import basket_check, headroom, smoker
 from .personas import get_profile, quick_test
@@ -76,6 +77,11 @@ class BookReq(BaseModel):
     mode: Literal["video", "chat", "phone"]
     customer: dict
     case_summary: dict = {}
+
+class ChatReq(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    history: list[dict] = []
+    
 
 
 def _p(m: BaseModel):
@@ -221,6 +227,21 @@ def create_booking(r: BookReq):
         return advisors.book(r.slot_id, r.mode, r.customer, r.case_summary)
     except advisors.BookingError as e:
         raise HTTPException(409, str(e))
+
+@app.post("/api/chat")
+def chat(r: ChatReq):
+    try:
+        answer = ask_gemini(r.message, r.history)
+        return {"reply": answer}
+
+    except RuntimeError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+
+    except Exception:
+        raise HTTPException(
+            status_code=502,
+            detail="AI service is temporarily unavailable. Please try again."
+        )
 
 
 # The React site (web/dist, built by `npm run build` in web/). Every non-API path returns index.html,
