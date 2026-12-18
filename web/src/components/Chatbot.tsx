@@ -101,50 +101,34 @@ export default function Chatbot() {
 
   // Speak AI response
   function speakText(text: string, index: number) {
-    if (!("speechSynthesis" in window)) {
-      alert("Text-to-speech is not supported in this browser.");
-      return;
-    }
+  window.speechSynthesis.cancel();
 
-    if (speakingIndex === index) {
-      window.speechSynthesis.cancel();
-      setSpeakingIndex(null);
-      return;
-    }
+  const lang = detectLanguage(text);
+  const availableVoices = window.speechSynthesis.getVoices();
 
-    const language = detectLanguage(text);
-    const matchingVoice = getMatchingVoice(language);
+  const matchingVoice = availableVoices.find(
+    (voice) => voice.lang.toLowerCase() === lang.toLowerCase()
+  );
 
-    if (!matchingVoice) {
-      const languageName =
-        language === "te-IN"
-          ? "Telugu"
-          : language === "hi-IN"
-          ? "Hindi"
-          : "English";
-
-      alert(
-        `No ${languageName} voice is installed in your browser. Please install or enable a ${languageName} speech voice.`
-      );
-
-      return;
-    }
-
-    window.speechSynthesis.cancel();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-
-    utterance.voice = matchingVoice;
-    utterance.lang = matchingVoice.lang;
-    utterance.rate = 0.95;
-    utterance.pitch = 1;
-
-    utterance.onstart = () => setSpeakingIndex(index);
-    utterance.onend = () => setSpeakingIndex(null);
-    utterance.onerror = () => setSpeakingIndex(null);
-
-    window.speechSynthesis.speak(utterance);
+  if (!matchingVoice) {
+    alert(`No ${lang} voice is available.`);
+    return;
   }
+
+  const utterance = new SpeechSynthesisUtterance(text);
+
+  utterance.voice = matchingVoice;
+  utterance.lang = matchingVoice.lang;
+  utterance.rate = 0.95;
+  utterance.pitch = 1;
+
+  utterance.onstart = () => setSpeakingIndex(index);
+  utterance.onend = () => setSpeakingIndex(null);
+  utterance.onerror = () => setSpeakingIndex(null);
+
+  setSpeakingIndex(index);
+  window.speechSynthesis.speak(utterance);
+}
 
   async function sendMessage(e?: React.FormEvent) {
     e?.preventDefault();
