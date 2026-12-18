@@ -1,4 +1,4 @@
-```python
+
 import os
 from google import genai
 
@@ -99,4 +99,4 @@ def ask_gemini(message: str, history: list = None):
         )
         raise
         print("REVO CHATBOT MODULE LOADED - ask_gemini:", callable(ask_gemini), flush=True)
-```
+
