@@ -91,12 +91,13 @@ def ask_gemini(message: str, history: list = None):
 
         return response.text.strip()
 
-    except Exception as error:
+        except Exception as error:
         print(
             "REVO GEMINI ERROR:",
             repr(error),
             flush=True
         )
         raise
-        print("REVO CHATBOT MODULE LOADED - ask_gemini:", callable(ask_gemini), flush=True)
 
+
+print("REVO CHATBOT MODULE LOADED - ask_gemini:", callable(ask_gemini), flush=True)
