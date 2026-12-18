@@ -284,7 +284,6 @@ def generate_speech(r: TTSReq):
             detail="Google TTS API key is not configured."
         )
 
-    "te-IN": "te-IN-Standard-A",
 
     url = (
         "https://texttospeech.googleapis.com/v1/text:synthesize"
