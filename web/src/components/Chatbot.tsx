@@ -146,14 +146,16 @@ export default function Chatbot() {
             </button>
           </div>
 
-          <div className="revo-chat-messages">
-            {messages.map((msg, index) => (
-              <div
-                key={index}
-                className={`revo-message ${
-                  msg.role === "user" ? "user-message" : "ai-message"
-                }`}
-              >
+         <div className="revo-chat-messages">
+  {messages.map((msg, index) => (
+    <div
+      key={index}
+      className={
+        msg.role === "user"
+          ? "revo-message user-message"
+          : "revo-message ai-message"
+      }
+    >
                 <div>{msg.content}</div>
 
                 {msg.role === "assistant" && (
