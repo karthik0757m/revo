@@ -10,7 +10,8 @@ export default function Chatbot() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -22,113 +23,94 @@ export default function Chatbot() {
 
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Load available browser voices
-  useEffect(() => {
-    const loadVoices = () => {
-      setVoices(window.speechSynthesis.getVoices());
-    };
-
-    loadVoices();
-
-    window.speechSynthesis.addEventListener(
-      "voiceschanged",
-      loadVoices
-    );
-
-    return () => {
-      window.speechSynthesis.removeEventListener(
-        "voiceschanged",
-        loadVoices
-      );
-    };
-  }, []);
-
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  // Stop speech when chatbot closes
+  // Stop audio when chatbot closes
   useEffect(() => {
     if (!isOpen) {
-      window.speechSynthesis.cancel();
+      audioRef.current?.pause();
+      audioRef.current = null;
       setSpeakingIndex(null);
     }
 
     return () => {
-      window.speechSynthesis.cancel();
+      audioRef.current?.pause();
     };
   }, [isOpen]);
 
-  // Detect response language
+  // Detect language from AI response
   function detectLanguage(text: string) {
     if (/[\u0C00-\u0C7F]/.test(text)) return "te-IN";
-
     if (/[\u0900-\u097F]/.test(text)) return "hi-IN";
+    if (/[\u0B80-\u0BFF]/.test(text)) return "ta-IN";
+    if (/[\u0C80-\u0CFF]/.test(text)) return "kn-IN";
 
     return "en-IN";
   }
 
-  // Select matching voice
-  function getMatchingVoice(language: string) {
-    const languageCode = language.split("-")[0].toLowerCase();
-
-    const preferredVoices: Record<string, string[]> = {
-      en: ["en-IN", "en-US", "en-GB"],
-      hi: ["hi-IN"],
-      te: ["te-IN"],
-    };
-
-    const preferred = preferredVoices[languageCode];
-
-    if (!preferred) return undefined;
-
-    // First try exact regional match
-    let voice = voices.find((v) =>
-      preferred.some(
-        (lang) => v.lang.toLowerCase() === lang.toLowerCase()
-      )
-    );
-
-    // Then try matching language code
-    if (!voice) {
-      voice = voices.find((v) =>
-        v.lang.toLowerCase().startsWith(languageCode)
-      );
+  // Generate and play Google Cloud voice
+  async function speakText(text: string, index: number) {
+    if (speakingIndex === index) {
+      audioRef.current?.pause();
+      audioRef.current = null;
+      setSpeakingIndex(null);
+      return;
     }
 
-    return voice;
+    audioRef.current?.pause();
+    audioRef.current = null;
+    setSpeakingIndex(index);
+
+    try {
+      const language = detectLanguage(text);
+
+      const response = await fetch("/api/tts", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          text,
+          language,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Voice generation failed.");
+      }
+
+      const audio = new Audio(
+        `data:audio/mp3;base64,${data.audioContent}`
+      );
+
+      audioRef.current = audio;
+
+      audio.onended = () => {
+        setSpeakingIndex(null);
+        audioRef.current = null;
+      };
+
+      audio.onerror = () => {
+        setSpeakingIndex(null);
+        audioRef.current = null;
+        alert("Unable to play the generated voice.");
+      };
+
+      await audio.play();
+    } catch (error) {
+      console.error("REVO TTS ERROR:", error);
+      setSpeakingIndex(null);
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Unable to generate voice."
+      );
+    }
   }
-
-  // Speak AI response
-  function speakText(text: string, index: number) {
-  window.speechSynthesis.cancel();
-
-  const lang = detectLanguage(text);
-  const availableVoices = window.speechSynthesis.getVoices();
-
-  const matchingVoice = availableVoices.find(
-    (voice) => voice.lang.toLowerCase() === lang.toLowerCase()
-  );
-
-  if (!matchingVoice) {
-    alert(`No ${lang} voice is available.`);
-    return;
-  }
-
-  const utterance = new SpeechSynthesisUtterance(text);
-
-  utterance.voice = matchingVoice;
-  utterance.lang = matchingVoice.lang;
-  utterance.rate = 0.95;
-  utterance.pitch = 1;
-
-  utterance.onstart = () => setSpeakingIndex(index);
-  utterance.onend = () => setSpeakingIndex(null);
-  utterance.onerror = () => setSpeakingIndex(null);
-
-  setSpeakingIndex(index);
-  window.speechSynthesis.speak(utterance);
-}
 
   async function sendMessage(e?: React.FormEvent) {
     e?.preventDefault();
@@ -221,11 +203,6 @@ export default function Chatbot() {
                     type="button"
                     className="revo-speak-button"
                     onClick={() => speakText(msg.content, index)}
-                    aria-label={
-                      speakingIndex === index
-                        ? "Stop speaking"
-                        : "Listen to response"
-                    }
                   >
                     {speakingIndex === index ? "⏹ Stop" : "🔊 Listen"}
                   </button>
