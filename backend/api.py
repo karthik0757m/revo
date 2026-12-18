@@ -273,13 +273,7 @@ def generate_speech(r: TTSReq):
             detail="Google TTS API key is not configured."
         )
 
-    voice_names = {
-        "en-IN": "en-IN-Chirp3-HD-Achernar",
-        "hi-IN": "hi-IN-Chirp3-HD-Achernar",
-        "te-IN": "te-IN-Standard-A",
-        "ta-IN": "ta-IN-Chirp3-HD-Achernar",
-        "kn-IN": "kn-IN-Chirp3-HD-Achernar"
-    }
+    "te-IN": "te-IN-Standard-A",
 
     url = (
         "https://texttospeech.googleapis.com/v1/text:synthesize"
