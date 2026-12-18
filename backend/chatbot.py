@@ -98,4 +98,5 @@ def ask_gemini(message: str, history: list = None):
             flush=True
         )
         raise
+        print("REVO CHATBOT MODULE LOADED - ask_gemini:", callable(ask_gemini), flush=True)
 ```
