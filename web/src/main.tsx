@@ -20,6 +20,7 @@ import Story from "./journey/Story";
 import Shield from "./journey/Shield";
 import Sandbox from "./journey/Sandbox";
 import Lounge from "./journey/Lounge";
+import Chatbot from "./components/Chatbot";
 
 const TITLES: [RegExp, string][] = [[/^\/$/, "Life cover that starts with your story"], [/^\/plan/, "Your cover plan"], [/^\/insurance\/./, "Plan details"], [/^\/insurance/, "Life insurance plans"],
   [/^\/compare/, "Compare plans"], [/^\/calculators/, "Calculators"], [/^\/learn\/glossary/, "Glossary"], [/^\/learn/, "Learn"], [/^\/advisors/, "Advisors"], [/^\/claims/, "Claims & support"],
@@ -52,7 +53,19 @@ const router = createBrowserRouter([{
     { path: "*", element: <NotFound /> },
   ],
 }]);
-router.subscribe((s) => { const t = TITLES.find(([r]) => r.test(s.location.pathname)); document.title = `revo · ${t ? t[1] : "Page not found"}`; });
+
+router.subscribe((s) => {
+  const t = TITLES.find(([r]) => r.test(s.location.pathname));
+  document.title = `revo · ${t ? t[1] : "Page not found"}`;
+});
+
 document.title = `revo · ${(TITLES.find(([r]) => r.test(location.pathname)) || [0, "Page not found"])[1]}`;
 
-createRoot(document.getElementById("root")!).render(<StrictMode><RouterProvider router={router} /></StrictMode>);
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <>
+      <RouterProvider router={router} />
+      <Chatbot />
+    </>
+  </StrictMode>
+);
