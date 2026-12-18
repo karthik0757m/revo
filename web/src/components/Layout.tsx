@@ -1,3 +1,4 @@
+import Chatbot from "./Chatbot";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useData } from "../stores/data";
@@ -136,6 +137,7 @@ export default function Layout() {
     {error && <p className="offline" role="alert">{error}</p>}
     <div id="tip" role="tooltip" hidden></div>
     <div id="toast" role="status" aria-live="polite"></div>
+    <Chatbot />
   </>);
 }
 export { CALCS };
