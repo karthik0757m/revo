@@ -88,7 +88,18 @@ class ChatReq(BaseModel):
 
 class TTSReq(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
-    language: Literal["en-IN", "hi-IN", "te-IN", "ta-IN", "kn-IN"]
+    language: Literal[
+        "en-IN",
+        "hi-IN",
+        "te-IN",
+        "ta-IN",
+        "kn-IN",
+        "ml-IN",
+        "bn-IN",
+        "mr-IN",
+        "gu-IN",
+        "pa-IN"
+    ]
     
 
 
