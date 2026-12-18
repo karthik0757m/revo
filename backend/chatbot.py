@@ -1,4 +1,3 @@
-
 import os
 from google import genai
 
@@ -41,6 +40,7 @@ IMPORTANT:
 - Clearly explain when information needs verification.
 """
 
+
 def ask_gemini(message: str, history: list = None):
 
     if not API_KEY:
@@ -58,15 +58,12 @@ def ask_gemini(message: str, history: list = None):
 
         if history:
             for item in history[-10:]:
-
                 role = item.get("role")
                 content = item.get("content")
 
                 if role in ("user", "assistant") and content:
                     conversation.append({
-                        "role": (
-                            "user" if role == "user" else "model"
-                        ),
+                        "role": "user" if role == "user" else "model",
                         "parts": [{"text": str(content)}]
                     })
 
@@ -91,7 +88,7 @@ def ask_gemini(message: str, history: list = None):
 
         return response.text.strip()
 
-        except Exception as error:
+    except Exception as error:
         print(
             "REVO GEMINI ERROR:",
             repr(error),
@@ -100,4 +97,8 @@ def ask_gemini(message: str, history: list = None):
         raise
 
 
-print("REVO CHATBOT MODULE LOADED - ask_gemini:", callable(ask_gemini), flush=True)
+print(
+    "REVO CHATBOT MODULE LOADED - ask_gemini:",
+    callable(ask_gemini),
+    flush=True
+)
