@@ -1,4 +1,3 @@
-
 import { useState, useRef, useEffect } from "react";
 
 type Message = {
@@ -11,6 +10,7 @@ export default function Chatbot() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
 
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -22,11 +22,32 @@ export default function Chatbot() {
 
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  // Load available browser voices
+  useEffect(() => {
+    const loadVoices = () => {
+      setVoices(window.speechSynthesis.getVoices());
+    };
+
+    loadVoices();
+
+    window.speechSynthesis.addEventListener(
+      "voiceschanged",
+      loadVoices
+    );
+
+    return () => {
+      window.speechSynthesis.removeEventListener(
+        "voiceschanged",
+        loadVoices
+      );
+    };
+  }, []);
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  // Stop speech when chatbot closes or component unmounts
+  // Stop speech when chatbot closes
   useEffect(() => {
     if (!isOpen) {
       window.speechSynthesis.cancel();
@@ -38,36 +59,47 @@ export default function Chatbot() {
     };
   }, [isOpen]);
 
-  useEffect(() => {
-  const loadVoices = () => {
-    window.speechSynthesis.getVoices();
-  };
-
-  loadVoices();
-
-  window.speechSynthesis.onvoiceschanged = loadVoices;
-
-  return () => {
-    window.speechSynthesis.onvoiceschanged = null;
-  };
-}, []);
-
-  // Detect language from response text
+  // Detect response language
   function detectLanguage(text: string) {
-  if (/[\u0C00-\u0C7F]/.test(text)) return "te-IN"; // Telugu
+    if (/[\u0C00-\u0C7F]/.test(text)) return "te-IN";
 
-  if (/[\u0900-\u097F]/.test(text)) return "hi-IN"; // Hindi
+    if (/[\u0900-\u097F]/.test(text)) return "hi-IN";
 
-  if (/[\u0B80-\u0BFF]/.test(text)) return "ta-IN"; // Tamil
+    return "en-IN";
+  }
 
-  if (/[\u0C80-\u0CFF]/.test(text)) return "kn-IN"; // Kannada
+  // Select matching voice
+  function getMatchingVoice(language: string) {
+    const languageCode = language.split("-")[0].toLowerCase();
 
-  if (/[\u0D00-\u0D7F]/.test(text)) return "ml-IN"; // Malayalam
+    const preferredVoices: Record<string, string[]> = {
+      en: ["en-IN", "en-US", "en-GB"],
+      hi: ["hi-IN"],
+      te: ["te-IN"],
+    };
 
-  return "en-IN"; // English
-}
+    const preferred = preferredVoices[languageCode];
 
-  // Read AI response aloud
+    if (!preferred) return undefined;
+
+    // First try exact regional match
+    let voice = voices.find((v) =>
+      preferred.some(
+        (lang) => v.lang.toLowerCase() === lang.toLowerCase()
+      )
+    );
+
+    // Then try matching language code
+    if (!voice) {
+      voice = voices.find((v) =>
+        v.lang.toLowerCase().startsWith(languageCode)
+      );
+    }
+
+    return voice;
+  }
+
+  // Speak AI response
   function speakText(text: string, index: number) {
     if (!("speechSynthesis" in window)) {
       alert("Text-to-speech is not supported in this browser.");
@@ -80,25 +112,32 @@ export default function Chatbot() {
       return;
     }
 
+    const language = detectLanguage(text);
+    const matchingVoice = getMatchingVoice(language);
+
+    if (!matchingVoice) {
+      const languageName =
+        language === "te-IN"
+          ? "Telugu"
+          : language === "hi-IN"
+          ? "Hindi"
+          : "English";
+
+      alert(
+        `No ${languageName} voice is installed in your browser. Please install or enable a ${languageName} speech voice.`
+      );
+
+      return;
+    }
+
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
 
-const language = detectLanguage(text);
-utterance.lang = language;
-
-const voices = window.speechSynthesis.getVoices();
-
-const matchingVoice = voices.find(
-  (voice) => voice.lang.toLowerCase() === language.toLowerCase()
-);
-
-if (matchingVoice) {
-  utterance.voice = matchingVoice;
-}
-
-utterance.rate = 0.95;
-utterance.pitch = 1;
+    utterance.voice = matchingVoice;
+    utterance.lang = matchingVoice.lang;
+    utterance.rate = 0.95;
+    utterance.pitch = 1;
 
     utterance.onstart = () => setSpeakingIndex(index);
     utterance.onend = () => setSpeakingIndex(null);
@@ -181,16 +220,16 @@ utterance.pitch = 1;
             </button>
           </div>
 
-         <div className="revo-chat-messages">
-  {messages.map((msg, index) => (
-    <div
-      key={index}
-      className={
-        msg.role === "user"
-          ? "revo-message user-message"
-          : "revo-message ai-message"
-      }
-    >
+          <div className="revo-chat-messages">
+            {messages.map((msg, index) => (
+              <div
+                key={index}
+                className={
+                  msg.role === "user"
+                    ? "revo-message user-message"
+                    : "revo-message ai-message"
+                }
+              >
                 <div>{msg.content}</div>
 
                 {msg.role === "assistant" && (
@@ -417,4 +456,3 @@ utterance.pitch = 1;
     </div>
   );
 }
-
