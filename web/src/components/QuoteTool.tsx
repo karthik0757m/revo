@@ -48,7 +48,7 @@ export function QuoteTool({ productId, chooseProduct = false, withRiders = false
   }, 180), []);
   useEffect(() => {
     if (!p || term == null || !option || cover == null || !opts.length) return;
-    reprice({ person, product_id: pid, sum_assured: cover, term, option, mode: option === "single" ? "annual" : mode, riders: option === "single" ? [] : riders });
+    reprice({ person, product_id: pid, sum_assured: cover, term, option, mode: option === "single" ? "annual" : mode, riders: option === "single" ? [] : riders.map((r) => (r.sa ? { ...r, sa: Math.min(r.sa, cover || 0) } : r)) });
   }, [pid, person, cover, term, option, mode, riders, opts]);
   if (!p) return null;
   const terms = opts.filter((o) => o[1] === option).map((o) => o[0]);
@@ -87,8 +87,8 @@ export function QuoteTool({ productId, chooseProduct = false, withRiders = false
           : riders.filter((r) => r.rider_id !== rd.rider_id))} /> {riderName(rd.rider_name)}</label>
           <span className="small">{q?.riders?.find((x: any) => x.rider_id === rd.rider_id) ? `+${inr(q.riders.find((x: any) => x.rider_id === rd.rider_id).instalment)}` : ""}</span>
           <div className="rsa small muted">{rd.benefit}</div>
-          {on && rd.rate_basis === "per_1000_rider_sa" && <div className="rsa"><input type="range" min={rd.min_rider_sa_inr} max={Math.min(Number(rd.max_rider_sa_inr) || 0, cover || 0)} step={100000} value={on.sa} aria-label="Rider cover"
-            onChange={(e) => setRiders(riders.map((r) => r.rider_id === rd.rider_id ? { ...r, sa: Number(e.target.value) } : r))} /><span className="small">Rider cover {short(on.sa)}</span></div>}</div>;
+          {on && rd.rate_basis === "per_1000_rider_sa" && <div className="rsa"><input type="range" min={rd.min_rider_sa_inr} max={Math.min(Number(rd.max_rider_sa_inr) || 0, cover || 0)} step={100000} value={Math.min(on.sa, cover || 0)} aria-label="Rider cover"
+            onChange={(e) => setRiders(riders.map((r) => r.rider_id === rd.rider_id ? { ...r, sa: Number(e.target.value) } : r))} /><span className="small">Rider cover {short(Math.min(on.sa, cover || 0))}</span></div>}</div>;
       })}</div>}
     </div>
     <aside className="card price-panel stack" aria-live="polite">

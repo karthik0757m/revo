@@ -72,7 +72,11 @@ function SandboxBlock() {
   const b = s.sbx, q = s.quote;
   const p = prodById(b.product_id);
   const requoteSoon = useMemo(() => debounce(() => useJourney.getState().requote(), 160), []);
-  const upd = (patch: any, now = false) => { useJourney.getState().patch({ sbx: { ...useJourney.getState().sbx, ...patch } }); now ? useJourney.getState().requote() : requoteSoon(); };
+  const upd = (patch: any, now = false) => {
+    const next = { ...useJourney.getState().sbx, ...patch };
+    // a rider's cover can never exceed the plan's cover
+    next.riders = (next.riders || []).map((r: any) => (r.sa > next.sum_assured ? { ...r, sa: next.sum_assured } : r));
+    useJourney.getState().patch({ sbx: next }); now ? useJourney.getState().requote() : requoteSoon(); };
   if (!p) return null;
   const opts: [number, string][] = q?.options || [];
   const optionList = [...new Set(opts.map((o) => o[1]))];
