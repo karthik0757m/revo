@@ -56,14 +56,14 @@ class QuoteReq(BaseModel):
     person: Person
     product_id: str
     sum_assured: Optional[int] = None
-    annual_premium: Optional[int] = None   # ULIP
-    multiple: Optional[float] = None       # ULIP
+    annual_premium: Optional[int] = None
+    multiple: Optional[float] = None
     term: int
     option: str
     mode: str = "monthly"
     riders: list[Rider] = []
-    budget: Optional[int] = None           # budget-first mode
-    other_items: list[dict] = []           # rest of the basket, for cap checks
+    budget: Optional[int] = None
+    other_items: list[dict] = []
 
 
 class UlipReq(BaseModel):
@@ -82,9 +82,11 @@ class BookReq(BaseModel):
     customer: dict
     case_summary: dict = {}
 
+
 class ChatReq(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     history: list[dict] = []
+
 
 class TTSReq(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
@@ -100,7 +102,6 @@ class TTSReq(BaseModel):
         "gu-IN",
         "pa-IN"
     ]
-    
 
 
 def _p(m: BaseModel):
@@ -109,7 +110,10 @@ def _p(m: BaseModel):
 
 @app.post("/api/calculate-needs")
 def calc_needs(r: NeedsReq):
-    return needs.calculate(_p(r.person), r.method, r.assumptions, r.count_employer, r.include_retirement)
+    return needs.calculate(
+        _p(r.person), r.method, r.assumptions,
+        r.count_employer, r.include_retirement
+    )
 
 
 class TimelineReq(BaseModel):
@@ -133,33 +137,78 @@ def do_quote(r: QuoteReq):
     p = _p(r.person)
     riders = [x.model_dump() for x in r.riders]
     prod = store().products.get(r.product_id)
+
     if prod is None:
         raise HTTPException(404, "Unknown product")
+
     try:
         if prod["product_type"] == "ULIP":
-            q = ulip_quote(r.product_id, p["age"], p["gender"], smoker(p), r.annual_premium or 0, r.multiple or 0,
-                           r.term, r.option, r.mode, riders)
+            q = ulip_quote(
+                r.product_id, p["age"], p["gender"], smoker(p),
+                r.annual_premium or 0, r.multiple or 0,
+                r.term, r.option, r.mode, riders
+            )
             alerts = []
         else:
             if r.budget is not None:
-                q = recommend.max_cover_for_budget(p, r.product_id, r.term, r.option, r.mode, r.budget, riders)
+                q = recommend.max_cover_for_budget(
+                    p, r.product_id, r.term, r.option,
+                    r.mode, r.budget, riders
+                )
                 if q is None:
-                    raise QuoteError(f"No cover on this plan fits ₹{r.budget:,}.")
+                    raise QuoteError(
+                        f"No cover on this plan fits ₹{r.budget:,}."
+                    )
             else:
-                q = quote(r.product_id, p["age"], p["gender"], smoker(p), r.sum_assured or 0, r.term, r.option, r.mode, riders)
-            alerts = recommend.band_edge_alerts(p, r.product_id, q["sum_assured"], r.term, r.option, r.mode, riders, r.other_items)
+                q = quote(
+                    r.product_id, p["age"], p["gender"], smoker(p),
+                    r.sum_assured or 0, r.term, r.option, r.mode, riders
+                )
+
+            alerts = recommend.band_edge_alerts(
+                p, r.product_id, q["sum_assured"],
+                r.term, r.option, r.mode, riders, r.other_items
+            )
+
     except QuoteError as e:
         raise HTTPException(422, str(e))
-    caps = basket_check(p, r.other_items + [{"product_id": r.product_id, "sum_assured": q["sum_assured"]}])
+
+    caps = basket_check(
+        p,
+        r.other_items + [{
+            "product_id": r.product_id,
+            "sum_assured": q["sum_assured"]
+        }]
+    )
+
     if caps:
         raise HTTPException(422, " ".join(caps))
+
     max_sa = None
+
     if prod["product_type"] != "ULIP":
-        room = headroom(p, [r.product_id] + [i["product_id"] for i in r.other_items]) - sum(i["sum_assured"] for i in r.other_items)
+        room = headroom(
+            p, [r.product_id] + [i["product_id"] for i in r.other_items]
+        ) - sum(i["sum_assured"] for i in r.other_items)
+
         step = prod["sum_assured_step_inr"]
-        max_sa = max(min(prod["max_sum_assured_inr"], room) // step * step, prod["min_sum_assured_inr"])
-    return {**q, "band_alerts": alerts, "max_sa": max_sa, "min_sa": prod.get("min_sum_assured_inr"),
-            "step": prod.get("sum_assured_step_inr"), "exclusions": prod["key_exclusions"], "options": recommend.priceable(p, r.product_id) if prod["product_type"] != "ULIP" else None}
+        max_sa = max(
+            min(prod["max_sum_assured_inr"], room) // step * step,
+            prod["min_sum_assured_inr"]
+        )
+
+    return {
+        **q,
+        "band_alerts": alerts,
+        "max_sa": max_sa,
+        "min_sa": prod.get("min_sum_assured_inr"),
+        "step": prod.get("sum_assured_step_inr"),
+        "exclusions": prod["key_exclusions"],
+        "options": (
+            recommend.priceable(p, r.product_id)
+            if prod["product_type"] != "ULIP" else None
+        )
+    }
 
 
 class OptionsReq(BaseModel):
@@ -169,64 +218,108 @@ class OptionsReq(BaseModel):
 
 @app.post("/api/options")
 def options(r: OptionsReq):
-    """Payment options and terms that exist in the rate table for this person: what a term picker may offer."""
+    """Payment options and terms that exist in the rate table for this person."""
     p = _p(r.person)
+
     if r.product_id not in store().products:
         raise HTTPException(404, "Unknown product")
+
     return {"options": recommend.priceable(p, r.product_id)}
 
 
 @app.post("/api/ulip-projection")
 def ulip_projection(r: UlipReq):
     p = _p(r.person)
+
     try:
-        return ulip.illustrate(r.product_id, p["age"], p["gender"], smoker(p), r.annual_premium, r.multiple, r.term, r.option, r.fund_id)
+        return ulip.illustrate(
+            r.product_id, p["age"], p["gender"], smoker(p),
+            r.annual_premium, r.multiple, r.term,
+            r.option, r.fund_id
+        )
     except QuoteError as e:
         raise HTTPException(422, str(e))
 
 
 @app.get("/api/profiles")
 def profiles():
-    return {"quick_test": quick_test(),
-            "profiles": [{"profile_id": k, "full_name": v["full_name"], "age": v["age"], "occupation": v["occupation"]}
-                         for k, v in store().profiles.items()]}
+    return {
+        "quick_test": quick_test(),
+        "profiles": [
+            {
+                "profile_id": k,
+                "full_name": v["full_name"],
+                "age": v["age"],
+                "occupation": v["occupation"]
+            }
+            for k, v in store().profiles.items()
+        ]
+    }
 
 
 @app.get("/api/profiles/{pid}")
 def profile(pid: str):
     p = get_profile(pid)
+
     if p is None:
         raise HTTPException(404, "Unknown profile")
+
     return p
 
 
 @app.get("/api/products")
 def products():
-    return {"products": list(store().products.values()), "riders": list(store().riders.values()),
-            "funds": list(store().funds.values())}
+    return {
+        "products": list(store().products.values()),
+        "riders": list(store().riders.values()),
+        "funds": list(store().funds.values())
+    }
 
 
 @app.get("/api/assumptions")
 def get_assumptions():
-    return {"values": needs.assumptions(), "meanings": store().assumption_meanings}
+    return {
+        "values": needs.assumptions(),
+        "meanings": store().assumption_meanings
+    }
 
 
 @app.get("/api/glossary")
 def glossary():
     out = {}
-    for m in re.finditer(r"^\s*- \*\*(.+?):\*\*\s*(.+)$", store().glossary, re.M):
-        first = re.split(r"(?<=[.!?])\s", re.sub(r"\*\*\[IRDAI\]\*\*\s*", "", m.group(2)))[0]
+
+    for m in re.finditer(
+        r"^\s*- \*\*(.+?):\*\*\s*(.+)$",
+        store().glossary,
+        re.M
+    ):
+        first = re.split(
+            r"(?<=[.!?])\s",
+            re.sub(r"\*\*\[IRDAI\]\*\*\s*", "", m.group(2))
+        )[0]
         first = first.replace("*", "")
         out[m.group(1)] = first[:1].upper() + first[1:]
+
     return out
 
 
 @app.get("/api/advisors")
 def get_advisors(profile_id: Optional[str] = None, language: Optional[str] = None):
     person = get_profile(profile_id) if profile_id else None
-    person = person or {"age": 30, "preferences": {"preferred_language": language}}
+    person = person or {
+        "age": 30,
+        "preferences": {"preferred_language": language}
+    }
+
     if language:
-        person = {**person, "preferences": {**(person.get("preferences") or {}), "preferred_language": language}}
+        person = {
+            **person,
+            "preferences": {
+                **(person.get("preferences") or {}),
+                "preferred_language": language
+            }
+        }
+
     return advisors.rank(person)
 
 
@@ -237,15 +330,21 @@ def rank_advisors(body: dict):
 
 @app.get("/api/slots")
 def get_slots(advisor_id: str):
-    return {"demo_date": advisors.DEMO_DATE.isoformat(), "days": advisors.available_slots(advisor_id)}
+    return {
+        "demo_date": advisors.DEMO_DATE.isoformat(),
+        "days": advisors.available_slots(advisor_id)
+    }
 
 
 @app.post("/api/bookings")
 def create_booking(r: BookReq):
     try:
-        return advisors.book(r.slot_id, r.mode, r.customer, r.case_summary)
+        return advisors.book(
+            r.slot_id, r.mode, r.customer, r.case_summary
+        )
     except advisors.BookingError as e:
         raise HTTPException(409, str(e))
+
 
 @app.post("/api/chat")
 def chat(r: ChatReq):
@@ -273,10 +372,10 @@ def chat(r: ChatReq):
             status_code=502,
             detail="AI service is temporarily unavailable. Please try again."
         )
-```python
+
+
 @app.post("/api/tts")
 def generate_speech(r: TTSReq):
-
     api_key = os.getenv("GOOGLE_TTS_API_KEY")
 
     if not api_key:
@@ -341,16 +440,28 @@ def generate_speech(r: TTSReq):
             status_code=502,
             detail="Unable to generate speech."
         )
-# The React site (web/dist, built by `npm run build` in web/). Every non-API path returns index.html,
-# so links like /insurance/kesaro-term work when opened directly.
+
+
+# The React site (web/dist, built by npm run build in web/).
+# Every non-API path returns index.html.
 if (WEB / "index.html").exists():
-    app.mount("/assets", StaticFiles(directory=WEB / "assets"), name="assets")
+    app.mount(
+        "/assets",
+        StaticFiles(directory=WEB / "assets"),
+        name="assets"
+    )
 
     @app.get("/{path:path}", include_in_schema=False)
     def site(path: str):
         if path == "api" or path.startswith("api/"):
             raise HTTPException(404, "Not found")
+
         f = (WEB / path).resolve()
+
         if path and f.is_file() and WEB.resolve() in f.parents:
             return FileResponse(f)
-        return FileResponse(WEB / "index.html", headers={"cache-control": "no-cache"})
+
+        return FileResponse(
+            WEB / "index.html",
+            headers={"cache-control": "no-cache"}
+        )
