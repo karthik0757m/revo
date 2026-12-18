@@ -273,6 +273,7 @@ def chat(r: ChatReq):
             status_code=502,
             detail="AI service is temporarily unavailable. Please try again."
         )
+```python
 @app.post("/api/tts")
 def generate_speech(r: TTSReq):
 
@@ -284,7 +285,6 @@ def generate_speech(r: TTSReq):
             detail="Google TTS API key is not configured."
         )
 
-
     url = (
         "https://texttospeech.googleapis.com/v1/text:synthesize"
         f"?key={api_key}"
@@ -294,9 +294,10 @@ def generate_speech(r: TTSReq):
         "input": {
             "text": r.text
         },
-       "voice": {
-    "languageCode": r.language
-},
+        "voice": {
+            "languageCode": r.language,
+            **({"name": "ta-IN-Standard-A"} if r.language == "ta-IN" else {})
+        },
         "audioConfig": {
             "audioEncoding": "MP3",
             "speakingRate": 0.95
@@ -331,6 +332,7 @@ def generate_speech(r: TTSReq):
             status_code=502,
             detail="Unable to generate speech."
         )
+```
 # The React site (web/dist, built by `npm run build` in web/). Every non-API path returns index.html,
 # so links like /insurance/kesaro-term work when opened directly.
 if (WEB / "index.html").exists():
