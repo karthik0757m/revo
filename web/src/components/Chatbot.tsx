@@ -38,6 +38,20 @@ export default function Chatbot() {
     };
   }, [isOpen]);
 
+  useEffect(() => {
+  const loadVoices = () => {
+    window.speechSynthesis.getVoices();
+  };
+
+  loadVoices();
+
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+
+  return () => {
+    window.speechSynthesis.onvoiceschanged = null;
+  };
+}, []);
+
   // Detect language from response text
   function detectLanguage(text: string) {
   if (/[\u0C00-\u0C7F]/.test(text)) return "te-IN"; // Telugu
@@ -69,9 +83,22 @@ export default function Chatbot() {
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = detectLanguage(text);
-    utterance.rate = 0.95;
-    utterance.pitch = 1;
+
+const language = detectLanguage(text);
+utterance.lang = language;
+
+const voices = window.speechSynthesis.getVoices();
+
+const matchingVoice = voices.find(
+  (voice) => voice.lang.toLowerCase() === language.toLowerCase()
+);
+
+if (matchingVoice) {
+  utterance.voice = matchingVoice;
+}
+
+utterance.rate = 0.95;
+utterance.pitch = 1;
 
     utterance.onstart = () => setSpeakingIndex(index);
     utterance.onend = () => setSpeakingIndex(null);
