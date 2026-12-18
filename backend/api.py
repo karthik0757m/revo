@@ -1,7 +1,10 @@
 """HTTP layer only: validation and wiring. All maths lives in the engine modules."""
 import re
+import os
+import json
+import urllib.request
+import urllib.error
 from pathlib import Path
-from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -81,6 +84,10 @@ class BookReq(BaseModel):
 class ChatReq(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     history: list[dict] = []
+
+class TTSReq(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    language: Literal["en-IN", "hi-IN", "te-IN", "ta-IN", "kn-IN"]
     
 
 
@@ -254,7 +261,63 @@ def chat(r: ChatReq):
             status_code=502,
             detail="AI service is temporarily unavailable. Please try again."
         )
+@app.post("/api/tts")
+def generate_speech(r: TTSReq):
 
+    api_key = os.getenv("GOOGLE_TTS_API_KEY")
+
+    if not api_key:
+        raise HTTPException(
+            status_code=503,
+            detail="Google TTS API key is not configured."
+        )
+
+    url = (
+        "https://texttospeech.googleapis.com/v1/text:synthesize"
+        f"?key={api_key}"
+    )
+
+    payload = {
+        "input": {
+            "text": r.text
+        },
+        "voice": {
+            "languageCode": r.language
+        },
+        "audioConfig": {
+            "audioEncoding": "MP3",
+            "speakingRate": 0.95
+        }
+    }
+
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            result = json.loads(response.read().decode("utf-8"))
+
+        return {
+            "audioContent": result["audioContent"]
+        }
+
+    except urllib.error.HTTPError as e:
+        print("GOOGLE TTS ERROR:", e.read().decode(), flush=True)
+        raise HTTPException(
+            status_code=502,
+            detail="Voice generation failed."
+        )
+
+    except Exception as e:
+        print("TTS ERROR:", repr(e), flush=True)
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to generate speech."
+        )
 
 # The React site (web/dist, built by `npm run build` in web/). Every non-API path returns index.html,
 # so links like /insurance/kesaro-term work when opened directly.
