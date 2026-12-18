@@ -290,14 +290,23 @@ def generate_speech(r: TTSReq):
         f"?key={api_key}"
     )
 
+    voice_names = {
+        "ta-IN": "ta-IN-Standard-A",
+        "kn-IN": "kn-IN-Standard-A"
+    }
+
+    voice = {
+        "languageCode": r.language
+    }
+
+    if r.language in voice_names:
+        voice["name"] = voice_names[r.language]
+
     payload = {
         "input": {
             "text": r.text
         },
-        "voice": {
-            "languageCode": r.language,
-            **({"name": "ta-IN-Standard-A"} if r.language == "ta-IN" else {})
-        },
+        "voice": voice,
         "audioConfig": {
             "audioEncoding": "MP3",
             "speakingRate": 0.95
@@ -332,7 +341,6 @@ def generate_speech(r: TTSReq):
             status_code=502,
             detail="Unable to generate speech."
         )
-```
 # The React site (web/dist, built by `npm run build` in web/). Every non-API path returns index.html,
 # so links like /insurance/kesaro-term work when opened directly.
 if (WEB / "index.html").exists():
