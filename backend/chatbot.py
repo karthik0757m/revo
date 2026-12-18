@@ -2,7 +2,7 @@ import os
 from google import genai
 
 API_KEY = os.getenv("GEMINI_API_KEY")
-MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 SYSTEM_INSTRUCTION = """
 You are REVO AI, a helpful assistant for the REVO insurance platform.
