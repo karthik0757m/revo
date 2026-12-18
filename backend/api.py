@@ -5,6 +5,7 @@ import json
 import urllib.request
 import urllib.error
 from pathlib import Path
+from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -272,6 +273,14 @@ def generate_speech(r: TTSReq):
             detail="Google TTS API key is not configured."
         )
 
+    voice_names = {
+        "en-IN": "en-IN-Chirp3-HD-Achernar",
+        "hi-IN": "hi-IN-Chirp3-HD-Achernar",
+        "te-IN": "te-IN-Chirp3-HD-Achernar",
+        "ta-IN": "ta-IN-Chirp3-HD-Achernar",
+        "kn-IN": "kn-IN-Chirp3-HD-Achernar"
+    }
+
     url = (
         "https://texttospeech.googleapis.com/v1/text:synthesize"
         f"?key={api_key}"
@@ -282,7 +291,8 @@ def generate_speech(r: TTSReq):
             "text": r.text
         },
         "voice": {
-            "languageCode": r.language
+            "languageCode": r.language,
+            "name": voice_names[r.language]
         },
         "audioConfig": {
             "audioEncoding": "MP3",
@@ -318,7 +328,6 @@ def generate_speech(r: TTSReq):
             status_code=502,
             detail="Unable to generate speech."
         )
-
 # The React site (web/dist, built by `npm run build` in web/). Every non-API path returns index.html,
 # so links like /insurance/kesaro-term work when opened directly.
 if (WEB / "index.html").exists():
