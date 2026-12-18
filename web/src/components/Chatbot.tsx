@@ -11,11 +11,9 @@ export default function Chatbot() {
   const [loading, setLoading] = useState(false);
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
   const [isListening, setIsListening] = useState(false);
+  const [voiceLanguage, setVoiceLanguage] = useState("en-IN");
 
-const [voiceLanguage, setVoiceLanguage] = useState("en-IN");
-
-const recognitionRef = useRef<any>(null);
-
+  const recognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const [messages, setMessages] = useState<Message[]>([
@@ -32,16 +30,21 @@ const recognitionRef = useRef<any>(null);
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, loading]);
 
-  // Stop audio when chatbot closes
+  // Stop audio and microphone when chatbot closes
   useEffect(() => {
     if (!isOpen) {
       audioRef.current?.pause();
       audioRef.current = null;
       setSpeakingIndex(null);
+
+      recognitionRef.current?.stop();
+      recognitionRef.current = null;
+      setIsListening(false);
     }
 
     return () => {
       audioRef.current?.pause();
+      recognitionRef.current?.stop();
     };
   }, [isOpen]);
 
@@ -51,6 +54,7 @@ const recognitionRef = useRef<any>(null);
     if (/[\u0900-\u097F]/.test(text)) return "hi-IN";
     if (/[\u0B80-\u0BFF]/.test(text)) return "ta-IN";
     if (/[\u0C80-\u0CFF]/.test(text)) return "kn-IN";
+    if (/[\u0D00-\u0D7F]/.test(text)) return "ml-IN";
 
     return "en-IN";
   }
@@ -109,6 +113,7 @@ const recognitionRef = useRef<any>(null);
     } catch (error) {
       console.error("REVO TTS ERROR:", error);
       setSpeakingIndex(null);
+
       alert(
         error instanceof Error
           ? error.message
@@ -117,12 +122,78 @@ const recognitionRef = useRef<any>(null);
     }
   }
 
+  // Start or stop microphone voice recognition
+  const startListening = () => {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const SpeechRecognitionAPI =
+      (window as any).SpeechRecognition ||
+      (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognitionAPI) {
+      alert(
+        "Speech recognition is not supported in this browser. Please use Google Chrome."
+      );
+      return;
+    }
+
+    const recognition = new SpeechRecognitionAPI();
+
+    recognition.lang = voiceLanguage;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+    };
+
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setInput(transcript);
+    };
+
+    recognition.onerror = (event: any) => {
+      console.error("Speech recognition error:", event.error);
+      setIsListening(false);
+
+      if (event.error === "not-allowed") {
+        alert("Please allow microphone access in your browser.");
+      } else if (event.error === "no-speech") {
+        alert("No speech detected. Please try again.");
+      } else if (event.error !== "aborted") {
+        alert("Voice recognition failed. Please try again.");
+      }
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognitionRef.current = recognition;
+
+    try {
+      recognition.start();
+    } catch (error) {
+      console.error("Microphone start error:", error);
+      setIsListening(false);
+    }
+  };
+
+  // Send message to REVO AI
   async function sendMessage(e?: React.FormEvent) {
     e?.preventDefault();
 
     const message = input.trim();
 
     if (!message || loading) return;
+
+    // Stop microphone before sending
+    recognitionRef.current?.stop();
+    setIsListening(false);
 
     const updatedMessages = [
       ...messages,
@@ -151,6 +222,8 @@ const recognitionRef = useRef<any>(null);
         throw new Error(data.detail || "Unable to get a response.");
       }
 
+      const assistantIndex = updatedMessages.length;
+
       setMessages((prev) => [
         ...prev,
         {
@@ -158,7 +231,12 @@ const recognitionRef = useRef<any>(null);
           content: data.reply,
         },
       ]);
+
+      // Automatically speak the AI response
+      speakText(data.reply, assistantIndex);
     } catch (error) {
+      console.error("REVO CHAT ERROR:", error);
+
       setMessages((prev) => [
         ...prev,
         {
@@ -225,6 +303,21 @@ const recognitionRef = useRef<any>(null);
           </div>
 
           <form className="revo-chat-input" onSubmit={sendMessage}>
+            <select
+              className="revo-language-select"
+              value={voiceLanguage}
+              onChange={(e) => setVoiceLanguage(e.target.value)}
+              disabled={isListening || loading}
+              aria-label="Select voice language"
+            >
+              <option value="en-IN">English</option>
+              <option value="hi-IN">Hindi</option>
+              <option value="te-IN">Telugu</option>
+              <option value="ta-IN">Tamil</option>
+              <option value="kn-IN">Kannada</option>
+              <option value="ml-IN">Malayalam</option>
+            </select>
+
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -233,7 +326,23 @@ const recognitionRef = useRef<any>(null);
               maxLength={4000}
             />
 
-            <button type="submit" disabled={loading || !input.trim()}>
+            <button
+              type="button"
+              className={`revo-mic-button ${
+                isListening ? "listening" : ""
+              }`}
+              onClick={startListening}
+              disabled={loading}
+              title={isListening ? "Stop listening" : "Start voice input"}
+            >
+              {isListening ? "⏹" : "🎤"}
+            </button>
+
+            <button
+              type="submit"
+              disabled={loading || !input.trim()}
+              aria-label="Send message"
+            >
               ➤
             </button>
           </form>
@@ -276,8 +385,8 @@ const recognitionRef = useRef<any>(null);
         }
 
         .revo-chat-window {
-          width: 360px;
-          height: 490px;
+          width: 390px;
+          height: 510px;
           max-height: calc(100vh - 120px);
           background: white;
           border: 1px solid #e5e7eb;
@@ -369,34 +478,65 @@ const recognitionRef = useRef<any>(null);
 
         .revo-chat-input {
           display: flex;
-          gap: 8px;
-          padding: 12px;
+          align-items: center;
+          gap: 6px;
+          padding: 10px;
           border-top: 1px solid #e5e7eb;
         }
 
         .revo-chat-input input {
           flex: 1;
           min-width: 0;
+          width: 50px;
           border: 1px solid #e5e7eb;
           border-radius: 10px;
-          padding: 12px;
+          padding: 11px 8px;
           outline: none;
-          font-size: 13px;
+          font-size: 12px;
+        }
+
+        .revo-language-select {
+          width: 88px;
+          min-width: 88px;
+          padding: 10px 4px;
+          border: 1px solid #e5e7eb;
+          border-radius: 9px;
+          background: white;
+          color: #172033;
+          font-size: 11px;
+          outline: none;
         }
 
         .revo-chat-input button {
-          width: 42px;
+          width: 38px;
+          min-width: 38px;
+          height: 39px;
           border: none;
           border-radius: 10px;
           background: #ea580c;
           color: white;
           cursor: pointer;
-          font-size: 19px;
+          font-size: 17px;
+        }
+
+        .revo-chat-input .revo-mic-button {
+          background: #172b43;
+        }
+
+        .revo-chat-input .revo-mic-button.listening {
+          background: #dc2626;
+          animation: revo-pulse 1s infinite;
         }
 
         .revo-chat-input button:disabled {
           opacity: .5;
           cursor: not-allowed;
+        }
+
+        @keyframes revo-pulse {
+          0% { box-shadow: 0 0 0 0 rgba(220,38,38,.5); }
+          70% { box-shadow: 0 0 0 8px rgba(220,38,38,0); }
+          100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); }
         }
 
         .revo-chat-note {
@@ -415,7 +555,7 @@ const recognitionRef = useRef<any>(null);
 
           .revo-chat-window {
             width: calc(100vw - 28px);
-            height: min(490px, calc(100vh - 110px));
+            height: min(510px, calc(100vh - 110px));
           }
         }
       `}</style>
