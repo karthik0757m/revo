@@ -63,6 +63,7 @@ const S = {
   method: "net_needs", toggles: { count_employer: true, include_retirement: false }, overrides: {},
   needs: null, rec: null, sel: null, sbx: null, quote: null, compare: [], ulip: null,
   advisors: [], adv: null, slots: null, day: null, slot: null, mode: null, booking: null, reached: 0, landing: true,
+  page: "home", arg: null, advisorsAll: null,
 };
 
 /* ---------- navigation ---------- */
@@ -76,7 +77,8 @@ function transition(update, cls) {
 }
 function go(step) {
   if (step > S.reached) return;
-  transition(() => { S.landing = false; S.step = step; render(); });
+  transition(() => { S.landing = false; S.page = "journey"; S.step = step; render(); });
+  if (location.hash !== "#/plan") history.pushState(null, "", "#/plan");
   main.focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
 }
 function chrome() {
@@ -93,8 +95,16 @@ document.documentElement.dataset.theme = localStorage.getItem("theme") || (match
 let disposeHero = null;
 function render() {
   disposeHero?.(); disposeHero = null;
+  document.body.classList.toggle("in-journey", S.page === "journey");
+  $$(".site-nav a[data-nav]").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === S.page || (a.dataset.nav === "insurance" && S.page === "product")));
+  $(".site-menu")?.removeAttribute("open");
   chrome();
-  if (S.landing) return renderLanding();
+  if (S.page === "home") return renderLanding();
+  if (S.page === "insurance") return renderCatalogue(S.arg);
+  if (S.page === "product") return renderProduct(S.arg);
+  if (S.page === "claims") return renderClaims();
+  if (S.page === "learn") return renderLearn();
+  if (S.page === "notfound") return renderNotFound();
   return [renderStory, renderShield, renderSandbox, renderLounge][S.step]();
 }
 
@@ -102,19 +112,18 @@ function render() {
 function renderLanding() {
   main.innerHTML = `<section class="wide hero">
     <div class="hero-copy">
+      <p class="eyebrow">Life insurance needs finder</p>
       <h1>How much life cover does your family need?</h1>
       <p class="muted">Tell us about your family, loans and goals. We work out the gap, price plans that fit your budget,
         and book a Saffron Life advisor who speaks your language.</p>
       <div class="hero-actions">
-        <button type="button" class="btn spring magnetic" id="start">Calculate my cover</button>
-        <button type="button" class="btn link" id="sample">Try a sample family</button>
+        <button type="button" class="btn spring magnetic" id="start" data-start>Calculate my cover</button>
+        <button type="button" class="btn link" id="sample" data-sample>Try a sample family</button>
       </div>
     </div>
     <div class="hero-shield" aria-hidden="true">
       <svg class="hero-fallback" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/></svg>
-    </div></section>`;
-  $("#start").addEventListener("click", () => go(0));
-  $("#sample").addEventListener("click", () => loadProfile("CUSTOM-ARJUN").catch((e) => toast(e.message)));
+    </div></section>${homeSections()}`;
   const host = $(".hero-shield");
   import("/static/js/hero-shield.js").then(({ mountHeroShield, magnetic }) => {
     if (!host.isConnected) return; // user already moved on
@@ -588,11 +597,47 @@ function renderConfirm() {
   $("#again").addEventListener("click", () => { S.booking = null; S.adv = null; S.slot = null; S.slots = null; S.q = 0; go(0); });
 }
 
+/* ---------- site routes (hash) ---------- */
+function parseRoute() {
+  const [path, qs] = location.hash.replace(/^#/, "").split("?");
+  const parts = path.split("/").filter(Boolean);
+  const type = new URLSearchParams(qs || "").get("type");
+  if (!parts.length) return ["home", null];
+  if (parts[0] === "plan") return ["journey", null];
+  if (parts[0] === "insurance") return parts[1] ? ["product", parts[1]] : ["insurance", type];
+  if (parts[0] === "claims") return ["claims", null];
+  if (parts[0] === "learn") return ["learn", null];
+  return ["notfound", null];
+}
+function route() {
+  const [page, arg] = parseRoute();
+  if (page === S.page && arg === S.arg) return;
+  transition(() => { S.page = page; S.arg = arg; S.landing = page === "home"; render(); });
+  if (page !== "journey") window.scrollTo({ top: 0 });
+}
+window.addEventListener("hashchange", route);
+// shared buttons on site pages
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-start], [data-sample], [data-advisor]");
+  if (!t) return;
+  e.preventDefault();
+  if (t.matches("[data-sample]")) return loadProfile("CUSTOM-ARJUN").catch((err) => toast(err.message));
+  if (t.matches("[data-advisor]") && S.reached >= 3) return go(3);
+  go(0);
+});
+
 /* ---------- boot ---------- */
 (async function boot() {
   try {
     const [g, prof] = await Promise.all([api("/api/glossary"), api("/api/profiles")]);
     GLOSS = g; S.quick = prof.quick_test;
   } catch (e) { toast("Couldn't reach the server. Is it running?"); }
+  [S.page, S.arg] = parseRoute();
+  if (S.page === "journey") { S.page = "home"; history.replaceState(null, "", "#/"); }
+  S.landing = S.page === "home";
   render();
+  Promise.all([api("/api/products"), api("/api/advisors")]).then(([p, a]) => {
+    S.products ||= p; S.advisorsAll = Array.isArray(a) ? a : (a.advisors || []);
+    if (S.page !== "journey") render();
+  }).catch(() => {});
 })();

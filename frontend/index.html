@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>revo · Life cover that starts with your story</title>
+<meta name="description" content="revo works out how much life cover your family needs, matches plans you can actually buy, and books an advisor who speaks your language.">
 <link rel="icon" href="/static/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
@@ -11,12 +12,41 @@
 <link rel="stylesheet" href="/static/styles/animations.css">
 <link rel="stylesheet" href="/static/css/app.css">
 <script src="/static/vendor/chart.umd.min.js" defer></script>
+<script src="/static/js/pages.js" defer></script>
 <script src="/static/js/sandbox.js" defer></script>
 <script src="/static/js/timeline.js" defer></script>
 <script src="/static/js/app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <a class="brand" href="#/" aria-label="revo home"><img src="/static/logo.png" alt="revo"></a>
+  <nav class="site-nav" aria-label="Main">
+    <div class="site-links desk">
+        <a href="#/insurance" data-nav="insurance">Life insurance</a>
+        <a href="#/insurance?type=term">Term plans</a>
+        <a href="#/insurance?type=child">Child plans</a>
+        <a href="#/learn" data-nav="learn">Glossary</a>
+        <a href="#/claims" data-nav="claims">Claims &amp; support</a>
+    </div>
+    <details class="site-menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
+      <div class="site-links">
+        <a href="#/insurance" data-nav="insurance">Life insurance</a>
+        <a href="#/insurance?type=term">Term plans</a>
+        <a href="#/insurance?type=child">Child plans</a>
+        <a href="#/learn" data-nav="learn">Glossary</a>
+        <a href="#/claims" data-nav="claims">Claims &amp; support</a>
+        <a href="#/plan" data-start>Your plan</a>
+      </div></details>
+  </nav>
+  <div class="site-actions">
+    <button type="button" class="btn ghost spring hide-sm" data-advisor>Talk to an advisor</button>
+    <button type="button" class="btn spring" data-start>Calculate my cover</button>
+    <button id="theme" class="icon-btn" aria-label="Switch dark mode" title="Dark mode">
+      <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></svg></button>
+  </div>
+</header>
 
 <nav class="rail vt-rail" aria-label="Journey">
   <img class="rail-logo" src="/static/logo.png" alt="revo">
@@ -37,15 +67,21 @@
     <li data-step="2"><span>3</span> Plan Sandbox</li>
     <li data-step="3"><span>4</span> Expert Lounge</li>
   </ol>
-  <button id="theme" class="icon-btn" aria-label="Switch dark mode" title="Dark mode">
-    <svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></svg></button>
 </header>
 
 <main id="main" tabindex="-1"></main>
 
-<footer class="disclaimer">
-  Saffron Bank, Saffron Life and every product, price, rider, fund and advisor here are fictional, made for the ZENITH '26 hackathon.
-  Nothing on this page is a real quote or financial advice. Premiums exclude taxes.
+<footer class="site-foot">
+  <div class="foot-cols">
+    <div class="foot-brand"><a class="brand" href="#/"><img src="/static/logo.png" alt="revo"></a>
+      <p class="small">Life cover that starts with your story. Built for ZENITH '26, problem BFSI-02.</p></div>
+    <div><h3>Life insurance</h3><a href="#/insurance?type=term">Term plans</a><a href="#/insurance?type=whole">Whole life</a><a href="#/insurance?type=savings">Savings plans</a><a href="#/insurance?type=ulip">ULIPs</a><a href="#/insurance?type=child">Child plans</a></div>
+    <div><h3>Plan with revo</h3><a href="#/plan" data-start>Calculate my cover</a><a href="#/plan" data-sample>Try a sample family</a><a href="#/plan" data-advisor>Talk to an advisor</a></div>
+    <div><h3>Help</h3><a href="#/claims">Claims &amp; support</a><a href="#/learn">Glossary</a><a href="#/insurance">All plans</a></div>
+  </div>
+  <p class="disclaimer">Saffron Bank, Saffron Life and every product, price, rider, fund and advisor here are fictional, made for the ZENITH '26 hackathon.
+  They are not IRDAI-approved. Nothing on this site is a real quote or financial, insurance, tax or legal advice. Premiums exclude taxes.
+  IRDAI rules quoted are real, from its 2024 master circulars.</p>
 </footer>
 
 <div id="tip" role="tooltip" hidden></div>

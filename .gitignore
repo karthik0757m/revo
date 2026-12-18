@@ -9,3 +9,4 @@ agentdb.db*
 .claude/
 *.log
 .swarm/
+.playwright-mcp/
