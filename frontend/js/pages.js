@@ -18,6 +18,8 @@ const planSlug = (p) => planName(p).toLowerCase().replace(/[^a-z0-9]+/g, "-").re
 const isChild = (p) => /child/i.test(p.variant || "");
 const OPT_WORD = (o) => o === "regular" ? "Every year of the term" : o === "single" ? "Once" : `For ${o.split("_")[1]} years`;
 const MODE_WORDS = { annual: "Yearly", half_yearly: "Half-yearly", quarterly: "Quarterly", monthly: "Monthly" };
+// dataset wording that refers to the data pack is trimmed for customers
+const tidy = (t) => String(t ?? "").replace(/;?\s*not modelled in this pack/gi, "").replace(/\(simplified\)/g, "(simplified)").replace(/^In this pack, a/, "A");
 const icon = (path) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
 
 const FAQS = [
@@ -26,7 +28,7 @@ const FAQS = [
   ["Is term insurance enough?", "For most families who depend on one income, a term plan gives the most cover for the money. Savings plans and ULIPs add investment, but cost much more for the same cover. revo suggests them only when your budget and goals allow."],
   ["What happens if I miss a premium?", "You get a grace period: 15 days if you pay monthly, 30 days otherwise. Your cover continues during it. After that the policy lapses, and it can usually be revived within a set period by paying what's due."],
   ["Can I cancel after buying?", "Yes. You have a 30-day free-look period from receiving the policy document to cancel it, for policies of a year or longer."],
-  ["Are these real plans and prices?", "No. Saffron Bank, Saffron Life and every plan, price and advisor here are fictional, made for the ZENITH '26 hackathon. The regulatory facts quoted are real IRDAI rules."],
+  ["Are these real plans and prices?", "No. Saffron Bank, Saffron Life and every plan, price and advisor here are fictional, created for demonstration. The regulatory facts quoted are real IRDAI rules."],
 ];
 const IRDAI_FACTS = [
   ["30 days", "Free-look period to cancel a new policy"],
@@ -124,7 +126,7 @@ function renderProduct(slug) {
   const p = prods.find((x) => planSlug(x) === slug);
   if (!p) return renderNotFound();
   const riders = (p.riders_allowed || []).map((id) => S.products.riders.find((r) => r.rider_id === id)).filter(Boolean);
-  const row = (k, v) => v && v !== "None." ? `<tr><th>${k}</th><td>${esc(v)}</td></tr>` : "";
+  const row = (k, v) => v && v !== "None." ? `<tr><th>${k}</th><td>${esc(tidy(v))}</td></tr>` : "";
   const nonEarner = p.non_earning_applicant_allowed ? `Allowed if your spouse earns${p.non_earning_max_cover_inr ? `, up to ${short(p.non_earning_max_cover_inr)}` : ""}` : "Not available";
   main.innerHTML = `<section class="wide stack">
     <nav class="crumbs small" aria-label="Breadcrumb"><a href="#/">Home</a> / <a href="#/insurance">Life insurance</a> / <span>${esc(planName(p))}</span></nav>
@@ -203,7 +205,7 @@ function renderLearn() {
     <h1>Insurance words, in plain language</h1>
     <p class="muted lead">${terms.length} terms you'll meet while buying life cover. Look for the dotted underline anywhere in revo to see these explanations.</p>
     <div class="field"><label for="gq">Search the glossary</label><input id="gq" type="search" placeholder="e.g. rider, sum assured, lock-in"></div>
-    <dl class="gloss" id="gl">${terms.map((t) => `<div data-t="${esc(t.toLowerCase())}"><dt>${esc(t)}</dt><dd class="muted">${esc(GLOSS[t])}</dd></div>`).join("")}</dl>
+    <dl class="gloss" id="gl">${terms.map((t) => `<div data-t="${esc(t.toLowerCase())}"><dt>${esc(t)}</dt><dd class="muted">${esc(tidy(GLOSS[t]))}</dd></div>`).join("")}</dl>
     <p class="muted small" id="gnone" hidden>No term matches that. Try a shorter word.</p></section>`;
   $("#gq").addEventListener("input", (e) => {
     const q = e.target.value.trim().toLowerCase(); let n = 0;

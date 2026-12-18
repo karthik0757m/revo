@@ -276,7 +276,7 @@ const QUESTIONS = [
 ];
 
 function quickBar() {
-  return `<div class="quick" role="group" aria-label="Judge's quick test"><span class="lbl">Judge's quick test:</span>
+  return `<div class="quick" role="group" aria-label="Sample profiles"><span class="lbl">Try a sample profile:</span>
     ${S.quick.map((q) => `<button type="button" class="chip" data-pid="${q.profile_id}" aria-pressed="${S.person.profile_id === q.profile_id}" title="${esc(q.name || "Custom demo persona")}">${esc(q.label)}</button>`).join("")}</div>`;
 }
 async function loadProfile(pid) {
@@ -630,7 +630,7 @@ document.addEventListener("click", (e) => {
 (async function boot() {
   try {
     const [g, prof] = await Promise.all([api("/api/glossary"), api("/api/profiles")]);
-    GLOSS = g; S.quick = prof.quick_test;
+    GLOSS = Object.fromEntries(Object.entries(g).map(([k, v]) => [k, tidy(v)])); S.quick = prof.quick_test;
   } catch (e) { toast("Couldn't reach the server. Is it running?"); }
   [S.page, S.arg] = parseRoute();
   if (S.page === "journey") { S.page = "home"; history.replaceState(null, "", "#/"); }
