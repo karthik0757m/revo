@@ -237,11 +237,12 @@ def chat(r: ChatReq):
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e))
 
-    except Exception:
-        raise HTTPException(
-            status_code=502,
-            detail="AI service is temporarily unavailable. Please try again."
-        )
+   except Exception as e:
+    print("GEMINI ERROR:", repr(e), flush=True)
+    raise HTTPException(
+        status_code=502,
+        detail="AI service is temporarily unavailable. Please try again."
+    )
 
 
 # The React site (web/dist, built by `npm run build` in web/). Every non-API path returns index.html,
