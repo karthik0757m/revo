@@ -232,17 +232,28 @@ def create_booking(r: BookReq):
 def chat(r: ChatReq):
     try:
         answer = ask_gemini(r.message, r.history)
+
+        if not answer:
+            raise HTTPException(
+                status_code=502,
+                detail="Gemini returned an empty response."
+            )
+
         return {"reply": answer}
 
     except RuntimeError as e:
+        print("GEMINI CONFIG ERROR:", repr(e), flush=True)
         raise HTTPException(status_code=503, detail=str(e))
 
-   except Exception as e:
-    print("GEMINI ERROR:", repr(e), flush=True)
-    raise HTTPException(
-        status_code=502,
-        detail="AI service is temporarily unavailable. Please try again."
-    )
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        print("GEMINI ERROR:", repr(e), flush=True)
+        raise HTTPException(
+            status_code=502,
+            detail="AI service is temporarily unavailable. Please try again."
+        )
 
 
 # The React site (web/dist, built by `npm run build` in web/). Every non-API path returns index.html,
