@@ -10,6 +10,11 @@ export default function Chatbot() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
+  const [isListening, setIsListening] = useState(false);
+
+const [voiceLanguage, setVoiceLanguage] = useState("en-IN");
+
+const recognitionRef = useRef<any>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
