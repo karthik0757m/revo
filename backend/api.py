@@ -284,10 +284,9 @@ def generate_speech(r: TTSReq):
         "input": {
             "text": r.text
         },
-        "voice": {
-            "languageCode": r.language,
-            "name": voice_names[r.language]
-        },
+       "voice": {
+    "languageCode": r.language
+},
         "audioConfig": {
             "audioEncoding": "MP3",
             "speakingRate": 0.95
